@@ -24,6 +24,7 @@ async function bagla(){
   yerel();if(D.metin&&document.activeElement!==$('own')){$('own').value=D.metin.t||'';if(ayar.cur==='own')sec('own')}
   ilerleme();
 }
+const konusmalar=()=>Object.entries(D).filter(([k,v])=>k.startsWith('kon-')&&!v.sil).map(([k,v])=>({k,...v})).sort((a,b)=>a.at-b.at);
 const kayitlar=()=>Object.entries(D).filter(([k,v])=>k.startsWith('rec-')&&!v.sil).map(([k,v])=>({k,...v})).sort((a,b)=>a.at-b.at);
 const bitti=id=>!!D['ex-'+id]?.ok;
 // egzersizi tamamlanmış sayar; tekrar bilgisi (z zorluk, g aralık gün, son vade) korunur
@@ -252,19 +253,29 @@ async function mikAl(duz){
   catch(e){if(e?.name!=='OverconstrainedError')throw e;return navigator.mediaDevices.getUserMedia({audio:true})}
 }
 const mikHata=(e,ad)=>({NotFoundError:'Bağlı bir mikrofon bulunamadı.',NotReadableError:'Mikrofonu başka bir uygulama kullanıyor. Onu kapatıp yeniden dene.',NotAllowedError:`Mikrofon izni verilmedi. İzin ver, sonra “${ad}” düğmesine yeniden bas.`+(IOS?' İzin sorulmuyorsa: iPhone’da Ayarlar’ı aç, Safari’yi bul, Mikrofon’u “İzin Ver” yap.':'')}[e?.name]||'Mikrofon açılamadı ('+(e?.name||'bilinmeyen hata')+').');
+// mikrofonu aç ve canlı ses geldiğini doğrula; sessiz açılırsa (iPhone'da görülür) öteki ayarla bir kez daha aç
+async function mikAc(){
+  let st,ac,an;
+  for(const duz of IOS?[true,false]:[false,true]){
+    st?.getTracks().forEach(t=>t.stop());ac?.close().catch(()=>{});st=await mikAl(duz);
+    try{ac=new AudioContext();ac.resume().catch(()=>{});an=ac.createAnalyser();an.fftSize=1024;ac.createMediaStreamSource(st).connect(an)}catch{return{st,ac,an:null}}
+    const bf=new Float32Array(1024),t0=performance.now();
+    while(performance.now()-t0<1300){an.getFloatTimeDomainData(bf);if(bf.some(v=>v!==0))return{st,ac,an};if(ac.state!=='running')ac.resume().catch(()=>{});await new Promise(r=>setTimeout(r,50))}
+  }
+  return{st,ac,an};
+}
 $('bKay').onclick=async()=>{
   if(kayit){kayit.bitir();return}dur();
   let st,mr,ac,an;$('durum').textContent='Mikrofon açılıyor. İzin sorulursa kabul et.';$('bKay').disabled=true;
   ayar.bekle={ne:'mik',at:Date.now()};yerel();
   try{
-    st=await mikAl();
+    ({st,ac,an}=await mikAc());
     mr=new MediaRecorder(st);
   }catch(e){
-    st?.getTracks().forEach(t=>t.stop());$('bKay').disabled=false;
+    st?.getTracks().forEach(t=>t.stop());ac?.close().catch(()=>{});$('bKay').disabled=false;
     mikrofonYok(mikHata(e,'Kaydı başlat'));return}
   delete ayar.bekle;yerel();$('bKay').disabled=false;$('yardim').hidden=true;$('bYuk').classList.remove('main');
   const par=[],bf=new Float32Array(1024);
-  try{ac=new AudioContext();ac.resume().catch(()=>{});an=ac.createAnalyser();an.fftSize=1024;ac.createMediaStreamSource(st).connect(an)}catch{an=null}
   let nihai='',ara='',acik=true,sr=null,kapandi=()=>{};
   if(SR&&ayar.tani&&E.algi!==false&&E.tip!=='ses'){try{sr=new SR();sr.lang='tr-TR';sr.continuous=true;sr.interimResults=true;
     sr.onresult=e=>{ara='';for(let i=e.resultIndex;i<e.results.length;i++)e.results[i].isFinal?nihai+=' '+e.results[i][0].transcript:ara+=' '+e.results[i][0].transcript};
@@ -279,7 +290,8 @@ $('bKay').onclick=async()=>{
   mr.onstop=async()=>{
     st.getTracks().forEach(t=>t.stop());ac?.close().catch(()=>{});
     if(sr&&!sr.olu)await Promise.race([new Promise(r=>{kapandi=r;try{sr.stop()}catch{r()}}),new Promise(r=>setTimeout(r,2000))]);
-    await isle(new Blob(par,{type:mr.mimeType}),sr&&!sr.olu?(nihai+ara).trim():null);
+    const bl=new Blob(par,{type:mr.mimeType});if(!bl.size){$('durum').textContent='Kayıt boş kaldı. Başka bir uygulama mikrofonu kullanıyorsa kapat ve yeniden dene.';return}
+    await isle(bl,sr&&!sr.olu?(nihai+ara).trim():null);
   };
   kayit={bitir(){acik=false;clearInterval(sa);kayit=null;$('seviye').hidden=true;$('bKay').textContent='Kaydı başlat';kilit(false);$('durum').textContent='Ölçülüyor…';if(mr.state!=='inactive')mr.stop()}};
   st.getAudioTracks()[0].onended=()=>kayit?.bitir();mr.start(1000);
@@ -448,7 +460,7 @@ function bugunCiz(){
   $('bBas').textContent=b===n?'Bugünlük tamam':bas?'Kaldığın yerden':'Bugün '+t+' dakika';
   $('bAlt').textContent=b===n?'Sesin dinlensin. Yarın yeni ders burada hazır olacak.':!bitti('olc')?'İlk ders: ısın, başlangıç kaydını al, nefesini kur. Mikrofonun yoksa dinleyip tekrarlayarak ilerleyebilirsin.':bas?`${n} adımın ${b} tanesi bitti, yaklaşık ${t} dakika kaldı.`:'Isınma, nefes, bir yeni egzersiz ve geçmişten tekrar. Sırayla ilerle, sonunda ne kadar zorlandığını işaretle.';
   $('bBasla').textContent=b===n?'Serbest çalış':bas?'Derse devam et':'Derse başla';
-  $('yol').innerHTML=g.plan.map((i,k)=>{const e=EX[i],z=g.bit[i];return`<li class="${z!=null?'tam':''}"><span class="no">${k+1}</span><div><strong>${e.ad}</strong><small>${NE[e.tip]}${e.mod.id!=='m0'?' · '+e.mod.ad:''}</small></div><span class="sn">${z!=null?['Bitti','Zordu','İdare eder','Kolaydı'][z]:Math.max(1,Math.round(dk(e)))+' dk'}</span><button data-ac="${i}">${z!=null?'Yinele':'Aç'}</button></li>`}).join('');
+  $('yol').innerHTML=g.plan.map((i,k)=>{const e=EX[i],z=g.bit[i];return`<li class="${z!=null?'tam':''}"><span class="no">${k+1}</span><div><strong>${e.ad}</strong><small>${NE[e.tip]}${e.mod.id!=='m0'?' · '+e.mod.ad:''}</small></div><span class="sn">${z!=null?['Bitti','Zordu','İdare eder','Kolaydı'][z]:Math.max(1,Math.round(dk(e)))+' dk'}</span><button data-ac="${i}">${z!=null?'Yinele':'Aç'}</button></li>`}).join('')+(()=>{const k=konusmalar().some(r=>gunK(r.at)===gunK(Date.now()));return`<li class="${k?'tam':''}"><span class="no">+</span><div><strong>Serbest konuşma</strong><small>Uygulama sorar, sen anlatırsın</small></div><span class="sn">${k?'Bitti':'5 dk'}</span><button data-kon>${k?'Yinele':'Aç'}</button></li>`})();
   const y=SIRA.find(i=>!bitti(i)),m=EX[y||'m8d'].mod,w=MOD.indexOf(m),zor=SIRA.filter(i=>D['ex-'+i]?.z===1&&EX[i].tip==='oku'&&(b===n||!g.plan.includes(i))).sort((a,c)=>D['ex-'+a].son-D['ex-'+c].son).slice(0,3).map(i=>EX[i].ad);
   $('odak').innerHTML=`<div><h3>${w?w+'. hafta: ':''}${m.ad}</h3><p>${m.hedef}</p><p class="dim">${w?'Ölçütün: ':''}${m.olcut}</p></div><div><h3>${zor.length?'Sıradaki tekrarlar':'Nasıl çalışmalı?'}</h3><p>${zor.length?zor.join(', ')+'. Zorlandıkların öne geçer, kolay gelenler seyrekleşir.':'Önce dinle, sonra gölgele, en son kaydet. Her kayıttan sonra yalnız tek bir şeyi düzeltip yeniden söyle.'}</p></div>`;
 }
@@ -467,31 +479,31 @@ $('nDug').onclick=e=>{const b=e.target.closest('button');if(!b||kayit)return;dur
 };
 const derse=id=>{const k=bugunK();if(!D[k]?.plan?.length)yaz(k,bugun());ayar.ders=k;yerel();location.hash='studyo';sec(id);scrollTo(0,0)};
 $('bBasla').onclick=()=>{const g=bugun(),s=g.plan.find(i=>!(i in g.bit));if(s)derse(s);else{location.hash='studyo'}};
-$('yol').onclick=e=>{const b=e.target.closest('[data-ac]');if(b)derse(b.dataset.ac)};
+$('yol').onclick=e=>{if(e.target.closest('[data-kon]')){location.hash='konus';return}const b=e.target.closest('[data-ac]');if(b)derse(b.dataset.ac)};
 function ilerleme(){
   if(!$('v-bugun').hidden)bugunCiz();
   for(const id of SIRA){const c=$('c-'+id);if(c)c.checked=bitti(id)}
-  const R=kayitlar(),G=new Set([...R.map(r=>gunK(r.at)),...SIRA.filter(bitti).map(i=>gunK(D['ex-'+i].at)),...gunler().map(k=>k.slice(4)),...Object.keys(D).filter(k=>k.startsWith('kon-')).map(k=>gunK(D[k].at))]);
+  const R=kayitlar(),N=konusmalar(),G=new Set([...R.map(r=>gunK(r.at)),...SIRA.filter(bitti).map(i=>gunK(D['ex-'+i].at)),...gunler().map(k=>k.slice(4)),...Object.keys(D).filter(k=>k.startsWith('kon-')).map(k=>gunK(D[k].at))]);
   let seri=0;const d=new Date();if(!G.has(gunK(d)))d.setDate(d.getDate()-1);while(G.has(gunK(d))){seri++;d.setDate(d.getDate()-1)}
   const B=SIRA.filter(bitti).length;
-  $('gBas').textContent=!R.length?'İlk kaydın burada iz bırakacak':B===SIRA.length?'Programı tamamladın':'Sıradaki: '+EX[SIRA.find(i=>!bitti(i))].ad;
-  $('gBig').innerHTML=[[seri,'gün üst üste'],[R.length,'kayıt'],[B+'/'+SIRA.length,'egzersiz']].map(([a,b])=>`<div><strong>${a}</strong>${b}</div>`).join('');
+  $('gBas').textContent=!R.length&&!N.length?'İlk konuşman burada iz bırakacak':!R.length?'Konuşmaya başladın':B===SIRA.length?'Programı tamamladın':'Sıradaki: '+EX[SIRA.find(i=>!bitti(i))].ad;
+  $('gBig').innerHTML=[[seri,'gün üst üste'],[N.length,'konuşma'],[R.length,'kayıt'],[B+'/'+SIRA.length,'egzersiz']].map(([a,b])=>`<div><strong>${a}</strong>${b}</div>`).join('');
   $('modb').innerHTML=MOD.map(m=>{const n=m.ex.filter(e=>bitti(e.id)).length;return`<span>${m.ad}</span><div><i style="width:${n/m.ex.length*100}%"></i></div><span class="n">${n}/${m.ex.length}</span>`}).join('');
-  $('kay').innerHTML=R.slice(-12).reverse().map(r=>{const v=r.v||{},p=[v.hiz!=null&&Math.round(v.hiz)+' kelime/dk',v.anl!=null&&'%'+Math.round(v.anl)+' anlaşıldı',v.ton!=null&&S1(v.ton)+' yarım ses',v.enUzun!=null&&S1(v.enUzun)+' sn kesintisiz'].filter(Boolean);
-    return`<li><span><strong>${esc(EX[r.ex]?.ad||'Egzersiz')}</strong> <small>${new Date(r.at).toLocaleString('tr',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}</small><br>${esc(p.join(', '))}</span><button data-sil="${esc(r.k)}">Sil</button></li>`}).join('')||'<li>Henüz kayıt yok. “Bugün” sayfasındaki ilk derste başlangıç kaydını alacaksın.</li>';
+  $('kay').innerHTML=[...R,...N].sort((a,b)=>a.at-b.at).slice(-12).reverse().map(r=>{const v=r.v||{},p=v.n?[v.n+' cevap',Math.round(v.sure)+' sn konuştun',v.ton!=null&&S1(v.ton)+' yarım ses'].filter(Boolean):[v.hiz!=null&&Math.round(v.hiz)+' kelime/dk',v.anl!=null&&'%'+Math.round(v.anl)+' anlaşıldı',v.ton!=null&&S1(v.ton)+' yarım ses',v.enUzun!=null&&S1(v.enUzun)+' sn kesintisiz'].filter(Boolean);
+    return`<li><span><strong>${esc(r.k.startsWith('kon-')?'Konuşma':EX[r.ex]?.ad||'Egzersiz')}</strong> <small>${new Date(r.at).toLocaleString('tr',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}</small><br>${esc(p.join(', '))}</span><button data-sil="${esc(r.k)}">Sil</button></li>`}).join('')||'<li>Henüz kayıt yok. “Konuş” sayfasında ilk konuşmanı yap ya da “Bugün” sayfasındaki ilk derse başla.</li>';
   $('saklama').textContent=uzak?'Sonuçların hesabında, yalnız sana açık biçimde saklanır.':'Sonuçların yalnız bu cihazda duruyor.';
-  const g=(ad,k,birim,b)=>{const V=R.filter(r=>r.v?.[k]!=null).slice(-30).map(r=>r.v[k]),w=Math.max(260,$('graf').clientWidth/($('graf').clientWidth>980?3:$('graf').clientWidth>640?2:1)-34),h=150;
+  const g=(ad,k,birim,b,R=kayitlar())=>{const V=R.filter(r=>r.v?.[k]!=null).slice(-30).map(r=>r.v[k]),w=Math.max(260,$('graf').clientWidth/($('graf').clientWidth>980?3:$('graf').clientWidth>640?2:1)-34),h=150;
     if(!V.length)return`<div><h3>${ad}</h3><svg viewBox="0 0 ${w} ${h}"><line x1="0" x2="${w}" y1="${h-24}" y2="${h-24}" stroke="var(--line)"/><text x="0" y="${h-34}">İlk kayıttan sonra dolacak</text></svg></div>`;
     const lo=Math.min(...V),hi=Math.max(...V),X=i=>V.length<2?w/2:8+i*(w-60)/(V.length-1),Y=v=>hi===lo?70:112-(v-lo)/(hi-lo)*84,s=V.at(-1);
     return`<div><h3>${ad}</h3><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${ad}, son değer ${S1(s,b)} ${birim}"><path d="M${V.map((v,i)=>X(i)+' '+Y(v)).join('L')}"/>${V.map((v,i)=>`<circle cx="${X(i)}" cy="${Y(v)}" r="${i===V.length-1?6:3.5}"/>`).join('')}<text x="${Math.min(w-4,X(V.length-1)+44)}" y="${Y(s)-12}" text-anchor="end" style="fill:var(--ink);font-weight:700;font-size:16px">${S1(s,b)}</text><text x="0" y="${h-6}">${V.length<2?'İkinci kayıttan sonra çizgiye dönüşür':`En düşük ${S1(lo,b)}, en yüksek ${S1(hi,b)} ${birim}`}</text></svg></div>`};
-  $('graf').innerHTML=g('Hız','hiz','kelime/dk',0)+g('Anlaşılan kelime, %','anl','',0)+g('Tonlama aralığı','ton','yarım ses',1);
+  $('graf').innerHTML=g('Konuşmada cevap uzunluğu','ort','saniye',0,N.map(r=>({...r,v:{ort:r.v?.n?r.v.sure/r.v.n:null}})))+g('Hız','hiz','kelime/dk',0)+g('Anlaşılan kelime, %','anl','',0)+g('Tonlama aralığı','ton','yarım ses',1);
 }
 $('kay').onclick=e=>{const b=e.target.closest('[data-sil]');if(!b)return;if(b.dataset.emin){yaz(b.dataset.sil,{sil:true})}else{b.dataset.emin=1;b.textContent='Emin misin? Sil'}};
 
 /* ---- konuş: uygulama sorar, kişi anlatır, susunca sıradaki soruya geçilir ----
    Mikrofon her cevap için yeniden açılır, soru çalarken kapalıdır: iPhone, ses çalarken açık duran mikrofonu susturabiliyor.
    kn: {C cevaplar, st akış, ac, an, iv, rec, bitir, elle, izin}. Karşılıklar yalnız ses ölçümüne göre seçilir. */
-const SORU=5,SURUM='3',IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1);
+const SORU=5,SURUM='4',IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1);
 // WhatsApp, Instagram gibi uygulamaların iç tarayıcısı: mikrofon çoğunlukla kapalıdır
 const ICERDE=IOS&&!/Safari\//.test(navigator.userAgent)&&!navigator.standalone&&!self.claude;
 const kYaz=(s,d,b)=>{if(s!=null)$('kSoru').textContent=s;if(d!=null)$('kDur').textContent=d;if(b!=null)$('kYaz').textContent=b};
@@ -499,7 +511,7 @@ const kTek=t=>{$('kTek').textContent='Sürüm '+SURUM+(t?' · '+t:'')};
 const kBilgi=(k,ek)=>kTek([ek,/OS (\d+[_.]\d+)/.exec(navigator.userAgent)?.[1].replace('_','.')||navigator.userAgent.match(/(Chrome|Firefox)\/\d+/)?.[0],'ses '+(k.ac?.state||'yok'),'mikrofon '+(k.st?.getAudioTracks()[0]?.readyState||'yok')+(k.st?.getAudioTracks()[0]?.muted?' (susturulmuş)':''),k.db!=null&&Math.round(k.db)+' dB'].filter(Boolean).join(' · '));
 addEventListener('error',e=>kTek(e.message));addEventListener('unhandledrejection',e=>kn&&kTek(String(e.reason?.message||e.reason)));
 const konHal=h=>{$('v-konus').querySelector('.kon').classList.toggle('dinle',h)};
-const konHazir=()=>{if(kn)return;$('kNo').textContent='';konHal(false);kTek();kYaz('Düğmeye bas, konuşalım',mikYok?'Bu uygulama sayfaya mikrofon vermiyor. Yine de konuşabilirsin: soruyu dinle, sesli cevap ver, bitince düğmeye bas. Ölçüm için sayfayı Safari ya da Chrome’da aç.':ICERDE?'Bu sayfa başka bir uygulamanın içinde açılmış, mikrofon çalışmayabilir. Bağlantıyı kopyala, Safari’ye yapıştırıp orada aç.':'Ben soracağım, sen anlatacaksın. Acele yok: susunca ya da düğmeye basınca devam ederim.','Konuşmaya başla');$('kGec').hidden=$('kSon').hidden=true;$('kKop').hidden=!mikYok&&!ICERDE;$('kKop').textContent='Bağlantıyı kopyala';$('kHal').style.setProperty('--s',0);agiz(UNLU.a)};
+const konHazir=()=>{if(kn)return;$('kNo').textContent='';konHal(false);kTek();kYaz('Düğmeye bas, konuşalım',mikYok?'Bu uygulama sayfaya mikrofon vermiyor. Yine de konuşabilirsin: soruyu dinle, sesli cevap ver, bitince düğmeye bas. Ölçüm için sayfayı Safari ya da Chrome’da aç.':ICERDE?'Bu sayfa başka bir uygulamanın içinde açılmış, mikrofon çalışmayabilir. Bağlantıyı kopyala, Safari’ye yapıştırıp orada aç.':'Ben soracağım, sen anlatacaksın. Acele yok: susunca ya da düğmeye basınca devam ederim.','Konuşmaya başla');$('kGec').hidden=$('kSon').hidden=true;$('kKop').hidden=!mikYok&&!ICERDE;$('kKop').textContent='Bağlantıyı kopyala';$('kHal').style.setProperty('--s',0);agiz(UNLU.a);setTimeout(kurB)};
 $('kKop').onclick=async()=>{try{await navigator.clipboard.writeText(ADRES);$('kKop').textContent='Kopyalandı'}catch{$('kDur').textContent=ADRES}};
 function konMikKapat(k){k.st?.getTracks().forEach(t=>{t.onended=null;t.stop()});k.ac?.close().catch(()=>{});k.st=k.ac=k.an=null}
 function konKapat(){const k=kn;kn=null;clearInterval(k.iv);k.bitir?.('dur');konMikKapat(k);cal++;SES.pause();konHal(false);if(!$('v-konus').hidden)konHazir()}
@@ -560,7 +572,7 @@ function konSec(m,r,kul){ // ölçüme göre karşılık; aynı uyarı bir konu�
 }
 $('kBtn').onclick=async()=>{
   if(kn){if(kn.bitir)kn.bitir('bas');return}
-  dur();$('kSonuc').hidden=true;const k=kn={C:[]};kTek();
+  dur();$('kSonuc').hidden=true;const k=kn={C:[]};kTek();kurB();
   if(!mikYok){ // izin baştan alınır, sonra mikrofon ilk cevaba kadar kapanır
     kYaz(null,'Mikrofon izni sorulursa “İzin ver”e bas.','Bekle');ayar.bekle={ne:'kon',at:Date.now()};yerel();k.izin=true;
     try{const st=await mikAl(IOS);st.getTracks().forEach(t=>t.stop());if(k!==kn)return}
@@ -594,7 +606,36 @@ $('kBtn').onclick=async()=>{
 $('kGec').onclick=()=>{if(!kn)return;if(kn.bitir)kn.bitir('gec');else{kn.gec=true;cal++;SES.pause()}};
 $('kSon').onclick=()=>{if(kn)kn.C.length?konBitir():dur()};
 // uygulamadan çıkınca mikrofon açık kalmasın
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&kn&&!kn.izin)kn.C.length?konBitir():dur()});
+document.addEventListener('visibilitychange',()=>{if(IOS&&document.hidden)kayit?.bitir();if(document.hidden&&kn&&!kn.izin)kn.C.length?konBitir():dur()});
+/* kurulum, yedek, paylaşma: yalnız bağımsız sitede. Safari bir hafta açılmayan sitenin kayıtlarını silebilir; ana ekrana eklenen silinmez. */
+const SITE=!self.claude&&/^https?:$/.test(location.protocol),KURULU=navigator.standalone||matchMedia('(display-mode:standalone)').matches,UYG=/androidplatform/.test(location.host);let kur=null;
+const kurB=()=>{const g=SITE&&!UYG&&!KURULU&&!ICERDE&&!ayar.kur&&!kn&&(kur||IOS);$('kKur').hidden=!g;if(!g)return;$('kKurB').hidden=!kur;$('kKur').firstElementChild.innerHTML=kur?'Uygulama gibi kullan: telefonuna kur, internetsiz de çalışsın.':'<strong>Önce ana ekrana ekle.</strong> Safari’de Paylaş düğmesine, sonra “Ana Ekrana Ekle”ye bas ve oradan aç. Safari, uzun süre açmadığın sitelerin kayıtlarını silebilir.'};
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();kur=e;kurB()});addEventListener('appinstalled',()=>{kur=null;ayar.kur=1;yerel();kurB()});
+$('kKurB').onclick=async()=>{const e=kur;kur=null;await e?.prompt();kurB()};$('kKurT').onclick=()=>{ayar.kur=1;yerel();kurB()};
+if(SITE){$('yedek').hidden=false;navigator.storage?.persist?.().catch(()=>{})}
+$('yAl').onclick=async()=>{
+  const ad='diksiyon-yedek-'+gunK(Date.now()).replace(/[^\d-]/g,'')+'.json',f=new File([JSON.stringify({tur:'diksiyon',kayit:D,ayar})],ad,{type:'application/json'});
+  try{if(mobil&&navigator.canShare?.({files:[f]}))await navigator.share({files:[f]});else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=ad;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000)}$('yDur').textContent='Yedek hazır. Dosyayı sakla; yeni telefonda “Yedekten yükle”ye bas.'}
+  catch(e){if(e?.name!=='AbortError')$('yDur').textContent='Yedek alınamadı. Yeniden dene.'}
+};
+// yedekten yalnız bilinen alanlar, beklenen türde alınır
+const say=o=>Object.fromEntries(Object.entries(o||{}).filter(([,v])=>typeof v==='number'&&isFinite(v)));
+function temizle(k,v){
+  if(!v||typeof v!=='object'||typeof v.at!=='number')return null;
+  if(k==='metin')return typeof v.t==='string'?{at:v.at,t:v.t.slice(0,20000)}:null;
+  if(/^(rec|kon)-[\w-]+$/.test(k))return{at:v.at,...(v.sil?{sil:true}:{}),...(EX[v.ex]?{ex:v.ex}:{}),v:say(v.v)};
+  if(/^ex-/.test(k)&&EX[k.slice(3)])return{...say(v),at:v.at,ok:!!v.ok};
+  if(/^gun-[\d-]+$/.test(k)&&Array.isArray(v.plan)&&v.plan.length&&v.plan.every(i=>typeof i==='string'&&EX[i]))return{at:v.at,plan:v.plan,bit:Object.fromEntries(Object.entries(say(v.bit)).filter(([i])=>EX[i]))};
+  return null;
+}
+$('yDosya').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const j=JSON.parse(await f.text());if(j.tur!=='diksiyon'||typeof j.kayit!=='object'||!j.kayit)throw 0;let n=0;
+    for(const[k,v]of Object.entries(j.kayit)){const t=temizle(k,v);if(t&&(!D[k]||t.at>(D[k].at||0))){D[k]=t;n++}}
+    yerel();ilerleme();$('yDur').textContent=n?n+' kayıt yüklendi.':'Bu yedekteki her şey zaten burada.'}
+  catch{$('yDur').textContent='Bu dosya bir diksiyon yedeği değil.'}
+};
+$('yGon').onclick=async()=>{const u=location.href.split('#')[0];try{if(navigator.share)await navigator.share({title:'Diksiyon stüdyosu',text:'Düğmeye bas, konuş, diksiyonunu geliştir:',url:u});else{await navigator.clipboard.writeText(u);$('yDur').textContent='Bağlantı kopyalandı.'}}catch(e){if(e?.name!=='AbortError')$('yDur').textContent=u}};
 let kUrl=[];
 function konBitir(){
   const C=kn.C,tek=$('kTek').textContent;konKapat();if(!C.length){if(!mikYok){$('kDur').textContent='Mikrofondan ses alamadım. Başka uygulama mikrofonu kullanıyorsa kapat, sonra yeniden dene. Olmazsa bu ekranın görüntüsünü gönder.';$('kTek').textContent=tek}return}

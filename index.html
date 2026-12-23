@@ -2,7 +2,7 @@
 <html lang="tr"><head><meta charset="utf-8">
 <title>Diksiyon stüdyosu</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="yazi/onest.css"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="simge-192.png"><link rel="apple-touch-icon" href="simge-192.png"><meta name="theme-color" content="#ffc6cd" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#3a111d" media="(prefers-color-scheme:dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Diksiyon"><meta name="description" content="Türkçe diksiyon eğitimi: konuş, dinle, gölgele, kaydet ve ölç.">
+<link rel="stylesheet" href="yazi/onest.css"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="simge-192.png"><link rel="apple-touch-icon" href="simge-192.png"><meta name="theme-color" content="#ffc6cd" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#3a111d" media="(prefers-color-scheme:dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Diksiyon"><meta name="description" content="Düğmeye bas, soruyu dinle, konuş. Türkçe diksiyon eğitimi: ücretsiz, girişsiz, ses telefonundan çıkmaz."><meta property="og:type" content="website"><meta property="og:locale" content="tr_TR"><meta property="og:title" content="Diksiyon stüdyosu"><meta property="og:description" content="Düğmeye bas, soruyu dinle, konuş. Ücretsiz, giriş gerekmez."><meta property="og:url" content="https://trkadirkaya-alt.github.io/diksiyon/"><meta property="og:image" content="https://trkadirkaya-alt.github.io/diksiyon/kart.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <style>
 :root{color-scheme:light dark;--pink:light-dark(#ffc6cd,#3a111d);--sheet:light-dark(#fff,#1d0910);--soft:light-dark(#ffeaed,#2b0d17);--ink:light-dark(#2b0813,#ffe6ea);--dim:light-dark(#75404e,#d3a1ad);--red:light-dark(#c8102e,#ff6b7d);--onred:light-dark(#fff,#2b0813);--line:light-dark(#2b081326,#ffe6ea2e)}
 @supports not (color:light-dark(red,red)){:root{--pink:#ffc6cd;--sheet:#fff;--soft:#ffeaed;--ink:#2b0813;--dim:#75404e;--red:#c8102e;--onred:#fff;--line:#2b081326}@media(prefers-color-scheme:dark){:root{--pink:#3a111d;--sheet:#1d0910;--soft:#2b0d17;--ink:#ffe6ea;--dim:#d3a1ad;--red:#ff6b7d;--onred:#2b0813;--line:#ffe6ea2e}}}
@@ -105,6 +105,7 @@ button.dev{font-size:20px;padding:15px 30px}
 #kHal{position:absolute;inset:0;border-radius:99px;box-shadow:0 0 0 calc(var(--s,0)*26px) color-mix(in srgb,var(--red) 28%,transparent);pointer-events:none}
 .kon #kTek{font-size:13px;min-height:0;color:var(--dim);overflow-wrap:anywhere}
 .kon.dinle #kDur{font-size:26px;font-weight:700}.kon.dinle #kBtn{background:var(--ink);color:var(--pink)}
+#yedek .btn{position:relative}#yDosya{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}#yedek .btn:focus-within{outline:3px solid var(--red);outline-offset:2px}#yedek{margin-top:14px}#kKur{background:var(--sheet);border-radius:20px;padding:14px 18px;max-width:440px}#kKur p{font-size:16px;margin-bottom:10px}
 .cev{padding-inline-start:1.3em}.cev li{padding:14px 0;border-top:1px solid var(--line)}.cev audio{margin-top:8px;max-width:480px;display:block}
 /* sınav */
 #sinav{background:var(--pink);border-radius:24px;padding:clamp(18px,3vw,32px);margin-block:22px 28px}#sinav .row button{font-size:20px;padding:14px 26px}#sinav .dog{background:var(--ink);color:var(--sheet);opacity:1}#sinav .yan{text-decoration:line-through;opacity:.6}
@@ -143,7 +144,7 @@ ol.tek{margin:0;padding-inline-start:1.3em}ol.tek li{margin-bottom:9px;padding-i
 .soz p{margin:0;font-size:15px;grid-column:1}.soz button{grid-area:1/2/3/3;align-self:center;padding:8px 14px}
 
 /* gelişim */
-.big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.big{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
 .big strong{display:block;font-size:clamp(38px,8vw,76px);line-height:1;font-weight:800}
 .graf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:32px}
 .graf svg{display:block;width:100%;height:150px}
@@ -151,8 +152,8 @@ ol.tek{margin:0;padding-inline-start:1.3em}ol.tek li{margin-bottom:9px;padding-i
 .modb{display:grid;grid-template-columns:minmax(0,14em) minmax(0,1fr) 3.4em;gap:10px 14px;align-items:center}
 .modb div{height:14px;border-radius:9px;background:var(--pink);overflow:hidden}.modb i{display:block;height:100%;background:var(--red)}
 .kay{list-style:none;padding:0;margin:0}.kay li{border-top:1px solid var(--line);padding:10px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center}
-@media(max-width:820px){.bug,.odak{grid-template-columns:minmax(0,1fr)}.bug svg{max-height:170px;grid-row:1}.yol li{grid-template-columns:36px minmax(0,1fr) auto}.yol .no{font-size:26px}.yol .sn{grid-area:2/2}.yol button{grid-area:1/3/3/4}.duo{grid-template-columns:minmax(0,1fr)}.stage .duo{grid-template:"m" auto "s" auto "t" auto/minmax(0,1fr)}.mouth svg{max-height:150px}#ipucu{min-height:0}.gun{grid-template-columns:1fr 1fr}.modb{grid-template-columns:minmax(0,1fr) 3.4em}.modb div{grid-column:1/-1;grid-row:auto;order:0}.modb span{align-self:end}.modb .n{text-align:end}.modb div{margin-bottom:8px}}
-@media(max-width:480px){nav{justify-content:space-between}nav{gap:0}nav a{padding-inline:5px;font-size:14px}.sheet .row:not(.alt) button{flex:1 1 44%;padding-inline:10px}.big strong{font-size:40px}.big{gap:12px;font-size:14px}}
+@media(max-width:820px){.bug,.odak{grid-template-columns:minmax(0,1fr)}.bug svg{max-height:170px;grid-row:1}.yol li{grid-template-columns:36px minmax(0,1fr) auto}.yol .no{font-size:26px}.yol .sn{grid-area:2/2}.yol button{grid-area:1/3/3/4}.duo{grid-template-columns:minmax(0,1fr)}.stage .duo{grid-template:"m" auto "s" auto "t" auto/minmax(0,1fr)}.mouth svg{max-height:150px}#ipucu{min-height:0}.gun{grid-template-columns:1fr 1fr}.modb{grid-template-columns:minmax(0,1fr) 3.4em;grid-auto-flow:dense}.modb div{grid-column:1/-1;grid-row:auto;order:0}.modb span{align-self:end}.modb .n{text-align:end}.modb div{margin-bottom:8px}}
+@media(max-width:480px){nav{justify-content:space-between}nav{gap:0}nav a[aria-current]{background-clip:padding-box}nav a{display:flex;align-items:center;border-block:6px solid transparent;border-radius:16px;padding-block:0;padding-inline:clamp(3px,1.5vw,6px);font-size:clamp(11.5px,3.6vw,14px)}.sheet .row:not(.alt) button{flex:1 1 44%;padding-inline:10px}.big strong{font-size:40px}.big{gap:18px 12px;font-size:14px;grid-template-columns:1fr 1fr}}
 a{color:inherit;text-underline-offset:3px}
 </style></head><body>
 <header><h1>Diksiyon stüdyosu</h1><nav aria-label="Bölümler"><a href="#bugun">Bugün</a><a href="#konus">Konuş</a><a href="#studyo">Stüdyo</a><a href="#program">Program</a><a href="#soyleyis">Söyleyiş</a><a href="#gelisim">Gelişim</a></nav></header>
@@ -170,6 +171,7 @@ a{color:inherit;text-underline-offset:3px}
  <button id="kBtn" class="main"><i id="kHal"></i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5V22"/></svg><span id="kYaz">Konuşmaya başla</span></button>
  <p id="kDur" role="status"></p>
  <div class="row"><button id="kGec" hidden>Başka soru</button><button id="kSon" hidden>Konuşmayı bitir</button><button id="kKop" hidden>Bağlantıyı kopyala</button></div>
+ <div id="kKur" hidden><p></p><div class="row"><button id="kKurB" hidden>Telefona kur</button><button id="kKurT">Tamam</button></div></div>
  <p id="kTek"></p>
 </div></section>
 <section class="band" id="kSonuc" hidden><div class="in"><h2>Konuşmanın özeti</h2><div class="olcu" id="kOlc"></div><p id="kNot"></p><ol class="cev" id="kCev"></ol><p><small>Karşılıklar sesinin ölçümüne göre seçilir; ne söylediğin anlaşılmaz ve hiçbir yere gönderilmez. Kayıtlar sayfayı kapatınca silinir. Sorular yapay sesle, ElevenLabs ile üretildi.</small></p></div></section>
@@ -250,7 +252,7 @@ a{color:inherit;text-underline-offset:3px}
 <section class="band p"><div class="in"><h2 id="gBas"></h2><div class="big" id="gBig"></div></div></section>
 <section class="band"><div class="in"><div class="graf" id="graf"></div></div></section>
 <section class="band s"><div class="in"><h3>Haftalara göre tamamlanan egzersizler</h3><div class="modb" id="modb"></div></div></section>
-<section class="band"><div class="in"><h3>Son kayıtlar</h3><ul class="kay" id="kay"></ul><p class="dim" id="saklama"></p></div></section>
+<section class="band"><div class="in"><h3>Son kayıtlar</h3><ul class="kay" id="kay"></ul><p class="dim" id="saklama"></p><div class="row" id="yedek" hidden><button id="yAl">Yedek al</button><label class="btn" for="yDosya">Yedekten yükle<input type="file" id="yDosya" accept=".json,application/json"></label><button id="yGon">Arkadaşına gönder</button></div><p id="yDur" role="status"></p></div></section>
 </main>
 <script src="veri.js"></script><script src="sesveri.js"></script><script src="olcum.js"></script><script src="esitle.js"></script><script src="uygulama.js"></script>
 </body></html>
