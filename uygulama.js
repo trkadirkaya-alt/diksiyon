@@ -245,12 +245,13 @@ $('bTan').onclick=()=>{
   try{r.start()}catch{$('durum').textContent='Kelime tanıma açılamadı. Kayıt ve ses ölçümü onsuz da çalışır.'}
 };
 $('bTamam').onclick=()=>{tamam(E.id);$('durum').textContent='Egzersiz tamamlandı olarak işaretlendi. “Sonraki egzersiz”e geçebilirsin.'};
-async function mikAl(){
+async function mikAl(duz){
   if(!navigator.mediaDevices?.getUserMedia)throw{name:'NotAllowedError'};
+  if(duz)return navigator.mediaDevices.getUserMedia({audio:true});
   try{return await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
   catch(e){if(e?.name!=='OverconstrainedError')throw e;return navigator.mediaDevices.getUserMedia({audio:true})}
 }
-const mikHata=(e,ad)=>({NotFoundError:'Bağlı bir mikrofon bulunamadı.',NotReadableError:'Mikrofonu başka bir uygulama kullanıyor. Onu kapatıp yeniden dene.',NotAllowedError:`Mikrofon izni verilmedi. İzin ver, sonra “${ad}” düğmesine yeniden bas.`}[e?.name]||'Mikrofon açılamadı ('+(e?.name||'bilinmeyen hata')+').');
+const mikHata=(e,ad)=>({NotFoundError:'Bağlı bir mikrofon bulunamadı.',NotReadableError:'Mikrofonu başka bir uygulama kullanıyor. Onu kapatıp yeniden dene.',NotAllowedError:`Mikrofon izni verilmedi. İzin ver, sonra “${ad}” düğmesine yeniden bas.`+(IOS?' İzin sorulmuyorsa: iPhone’da Ayarlar’ı aç, Safari’yi bul, Mikrofon’u “İzin Ver” yap.':'')}[e?.name]||'Mikrofon açılamadı ('+(e?.name||'bilinmeyen hata')+').');
 $('bKay').onclick=async()=>{
   if(kayit){kayit.bitir();return}dur();
   let st,mr,ac,an;$('durum').textContent='Mikrofon açılıyor. İzin sorulursa kabul et.';$('bKay').disabled=true;
@@ -285,7 +286,7 @@ $('bKay').onclick=async()=>{
 };
 $('dosya').onchange=$('kam').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;dur();$('durum').textContent='Ölçülüyor…';await isle(f,null)};
 $('bNas').onclick=()=>{$('yardim').hidden=false;$('bNas').hidden=true;$('yardim').scrollIntoView({behavior:sakin?'auto':'smooth',block:'center'})};
-const ADRES='';
+const ADRES=location.href.split('#')[0];
 $('bKop').onclick=async()=>{try{await navigator.clipboard.writeText(ADRES);$('kopO').textContent='Kopyalandı.'}catch{$('kopO').textContent=ADRES}};
 // Sesi çöz; video kabı doğrudan açılmazsa videoyu sessizce oynatıp sesini topla
 async function sesCoz(f){
@@ -488,83 +489,119 @@ function ilerleme(){
 $('kay').onclick=e=>{const b=e.target.closest('[data-sil]');if(!b)return;if(b.dataset.emin){yaz(b.dataset.sil,{sil:true})}else{b.dataset.emin=1;b.textContent='Emin misin? Sil'}};
 
 /* ---- konuş: uygulama sorar, kişi anlatır, susunca sıradaki soruya geçilir ----
-   kn: {st,ac,an,iv,rec,bitir,C}. Karşılıklar yalnız ses ölçümüne göre seçilir. */
-const SORU=5,SUS=2300;
+   Mikrofon her cevap için yeniden açılır, soru çalarken kapalıdır: iPhone, ses çalarken açık duran mikrofonu susturabiliyor.
+   kn: {C cevaplar, st akış, ac, an, iv, rec, bitir, elle, izin}. Karşılıklar yalnız ses ölçümüne göre seçilir. */
+const SORU=5,SURUM='3',IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1);
+// WhatsApp, Instagram gibi uygulamaların iç tarayıcısı: mikrofon çoğunlukla kapalıdır
+const ICERDE=IOS&&!/Safari\//.test(navigator.userAgent)&&!navigator.standalone&&!self.claude;
 const kYaz=(s,d,b)=>{if(s!=null)$('kSoru').textContent=s;if(d!=null)$('kDur').textContent=d;if(b!=null)$('kYaz').textContent=b};
-const konHazir=()=>{if(kn)return;$('kNo').textContent='';kYaz('Düğmeye bas, konuşalım',mikYok?'Bu uygulama sayfaya mikrofon vermiyor. Yine de konuşabilirsin: soruyu dinle, sesli cevap ver, bitince düğmeye bas. Ölçüm için sayfayı Safari ya da Chrome’da aç.':'Ben soracağım, sen anlatacaksın. Susunca kendim devam ederim.','Konuşmaya başla');$('kGec').hidden=$('kSon').hidden=true;$('kKop').hidden=!mikYok;$('kKop').textContent='Bağlantıyı kopyala';$('kHal').style.setProperty('--s',0);agiz(UNLU.a)};
+const kTek=t=>{$('kTek').textContent='Sürüm '+SURUM+(t?' · '+t:'')};
+const kBilgi=(k,ek)=>kTek([ek,/OS (\d+[_.]\d+)/.exec(navigator.userAgent)?.[1].replace('_','.')||navigator.userAgent.match(/(Chrome|Firefox)\/\d+/)?.[0],'ses '+(k.ac?.state||'yok'),'mikrofon '+(k.st?.getAudioTracks()[0]?.readyState||'yok')+(k.st?.getAudioTracks()[0]?.muted?' (susturulmuş)':''),k.db!=null&&Math.round(k.db)+' dB'].filter(Boolean).join(' · '));
+addEventListener('error',e=>kTek(e.message));addEventListener('unhandledrejection',e=>kn&&kTek(String(e.reason?.message||e.reason)));
+const konHal=h=>{$('v-konus').querySelector('.kon').classList.toggle('dinle',h)};
+const konHazir=()=>{if(kn)return;$('kNo').textContent='';konHal(false);kTek();kYaz('Düğmeye bas, konuşalım',mikYok?'Bu uygulama sayfaya mikrofon vermiyor. Yine de konuşabilirsin: soruyu dinle, sesli cevap ver, bitince düğmeye bas. Ölçüm için sayfayı Safari ya da Chrome’da aç.':ICERDE?'Bu sayfa başka bir uygulamanın içinde açılmış, mikrofon çalışmayabilir. Bağlantıyı kopyala, Safari’ye yapıştırıp orada aç.':'Ben soracağım, sen anlatacaksın. Acele yok: susunca ya da düğmeye basınca devam ederim.','Konuşmaya başla');$('kGec').hidden=$('kSon').hidden=true;$('kKop').hidden=!mikYok&&!ICERDE;$('kKop').textContent='Bağlantıyı kopyala';$('kHal').style.setProperty('--s',0);agiz(UNLU.a)};
 $('kKop').onclick=async()=>{try{await navigator.clipboard.writeText(ADRES);$('kKop').textContent='Kopyalandı'}catch{$('kDur').textContent=ADRES}};
-function konKapat(){const k=kn;kn=null;clearInterval(k.iv);k.bitir?.('dur');k.st?.getTracks().forEach(t=>t.stop());k.ac?.close().catch(()=>{});cal++;SES.pause();if(!$('v-konus').hidden)konHazir()}
-async function konSes(g,i){ // cümleyi söylerken ağız harfleri izler
-  const L=[...kucuk(SOHBET[g][i])].filter(c=>/[a-zçğıöşüâîû]/.test(c)),k=kn;
-  const ok=await oynat('c-'+g+i,0,99,1,t=>agiz(harf(L[Math.min(L.length-1,Math.floor(t/((SES.duration||3)-.2)*L.length))]||'m')));
+function konMikKapat(k){k.st?.getTracks().forEach(t=>{t.onended=null;t.stop()});k.ac?.close().catch(()=>{});k.st=k.ac=k.an=null}
+function konKapat(){const k=kn;kn=null;clearInterval(k.iv);k.bitir?.('dur');konMikKapat(k);cal++;SES.pause();konHal(false);if(!$('v-konus').hidden)konHazir()}
+async function konMik(k,duz){ // akışı ve ölçeri kur; canlı ses geliyorsa true
+  konMikKapat(k);const st=await mikAl(duz);if(k!==kn){st.getTracks().forEach(t=>t.stop());return false}
+  k.st=st;k.ac=new AudioContext();k.ac.resume().catch(()=>{});k.an=k.ac.createAnalyser();k.an.fftSize=2048;k.ac.createMediaStreamSource(st).connect(k.an);
+  const bf=new Float32Array(2048),t0=performance.now();
+  while(performance.now()-t0<1500){await bekle(60);if(k!==kn)return false;k.an.getFloatTimeDomainData(bf);if(bf.some(v=>v!==0))return true;if(k.ac.state!=='running')k.ac.resume().catch(()=>{})}
+  return false;
+}
+async function konSes(g,i){ // cümleyi söylerken ağız harfleri izler; ses çalınamazsa yazıyla sürer
+  const L=[...kucuk(SOHBET[g][i])].filter(c=>/[a-zçğıöşüâîû]/.test(c)),k=kn;let ok=true;konHal(false);
+  try{ok=await oynat('c-'+g+i,0,99,1,t=>agiz(harf(L[Math.min(L.length-1,Math.floor(t/((SES.duration||3)-.2)*L.length))]||'m')))}
+  catch(e){if(k!==kn)return false;kTek('soru sesi açılamadı: '+(e?.name||'hata'));await bekle(600+L.length*45)}
   if(k===kn)agiz(SEKIL._m);return ok&&k===kn;
 }
-function konDinle(){ // -> {neden:'sus'|'bas'|'yok'|'gec'|'sure'|'dur',blob,tepe,ses}
-  const k=kn;k.ac?.resume().catch(()=>{});return new Promise(ok=>{
-    const t0=performance.now(),par=[],bf=new Float32Array(2048);let tab=null,ses=0,son=0,tepe=-99,on2=t0,bas=0;
-    if(k.st){k.rec=new MediaRecorder(k.st);k.rec.ondataavailable=e=>{if(e.data.size)par.push(e.data)};k.rec.start(500)}
-    k.bitir=neden=>{clearInterval(k.iv);k.bitir=null;$('kHal').style.setProperty('--s',0);const bit=()=>ok({neden,blob:par.length?new Blob(par,{type:k.rec.mimeType}):null,tepe,ses});if(k.rec&&k.rec.state!=='inactive'){k.rec.onstop=bit;k.rec.stop()}else bit()};
-    k.iv=setInterval(()=>{const n=performance.now(),dt=n-on2;on2=n;
-      if(!k.an){if(n-t0>120000)k.bitir('sure');return}
-      k.an.getFloatTimeDomainData(bf);let s=0;for(const v of bf)s+=v*v;const d=10*Math.log10(s/2048+1e-9);tepe=Math.max(tepe,d);
-      tab=tab==null||d<tab?d:Math.min(tab+dt*.0012,d);const v=d>Math.max(tab+10,-60)||d>-32;
+async function konDinle(){ // -> {neden:'sus'|'bas'|'yok'|'gec'|'sure'|'kesik'|'dur',blob,tepe,tab,ses}
+  const k=kn;
+  if(!mikYok){
+    kYaz(null,'Mikrofon açılıyor.','Bekle');
+    let canli=await konMik(k,IOS);if(k!==kn)return{neden:'dur'};
+    if(!canli){canli=await konMik(k,!IOS);if(k!==kn)return{neden:'dur'}}
+    if(!canli){k.elle=true;kBilgi(k,'ses gelmiyor')}
+  }
+  return new Promise(ok=>{
+    const t0=performance.now(),par=[],bf=new Float32Array(2048),no=$('kNo').textContent;let tab=null,ses=0,son=0,tepe=-120,on2=t0,bas=0,yazi='';
+    const de=t=>{if(t!==yazi){yazi=t;kYaz(null,t,null)}},rec=k.st?new MediaRecorder(k.st):null;
+    if(rec){rec.ondataavailable=e=>{if(e.data.size)par.push(e.data)};rec.start(500);k.st.getAudioTracks()[0].onended=()=>k.bitir?.(ses>1500?'bas':'kesik')}
+    konHal(true);kYaz(null,null,'Cevabım bitti');de(k.elle||mikYok?'Şimdi sen konuş. Bitince düğmeye bas.':'Şimdi sen konuş.');
+    k.bitir=neden=>{clearInterval(k.iv);k.bitir=null;konHal(false);$('kNo').textContent=no;$('kHal').style.setProperty('--s',0);
+      let bitti=false;const bit=()=>{if(bitti)return;bitti=true;konMikKapat(k);ok({neden,blob:par.length?new Blob(par,{type:rec.mimeType}):null,tepe,tab,ses})};
+      if(rec&&rec.state!=='inactive'){rec.onstop=bit;try{rec.stop()}catch{bit()}setTimeout(bit,1500)}else bit()};
+    k.iv=setInterval(()=>{const n=performance.now(),dt=n-on2,g0=n-t0;on2=n;
+      $('kNo').textContent=no+' · '+Math.floor(g0/60000)+':'+String(Math.floor(g0/1000)%60).padStart(2,'0');
+      if(g0>180000){k.bitir('sure');return}if(!k.an)return;
+      k.an.getFloatTimeDomainData(bf);let s=0;for(const v of bf)s+=v*v;if(!s&&k.ac.state!=='running')k.ac.resume().catch(()=>{});
+      const d=k.db=10*Math.log10(s/2048+1e-12);tepe=Math.max(tepe,d);
+      if(s)tab=tab==null||d<tab?d:Math.min(tab+dt*.0012,d); // tam sessizlik (susturulmuş mikrofon) gürültü tabanını bozmasın
+      const v=s&&d>Math.max(tab+9,-62)||d>-32;
       if(v){ses+=dt;bas+=dt;if(bas>90)son=n}else bas=0;
-      const g=Math.max(0,Math.min(1,(d-tab-4)/30));$('kHal').style.setProperty('--s',g.toFixed(2));agiz({w:112,h:g*64,dil:.35});
-      if(ses>700&&son&&n-son>SUS)k.bitir('sus');else if(ses<=700&&n-t0>9000)k.bitir('yok');else if(n-t0>90000)k.bitir('sure');
+      const g=Math.max(0,Math.min(1,(d-Math.max(tab??-75,-75)-4)/30));$('kHal').style.setProperty('--s',g.toFixed(2));agiz({w:112,h:g*64,dil:.35});
+      if(k.elle){if(ses>1500){k.elle=false;kTek()}return}
+      const sus=son?n-son:0,sinir=ses<3000?5000:3500;
+      if(ses>700&&sus>sinir)k.bitir('sus');else if(ses>700)de(sus>1600?'Bitirdin mi? Birazdan devam ediyorum.':'Seni dinliyorum.');else if(g0>20000)k.bitir('yok');else if(g0>9000)de('Şimdi sen konuş. Düşünmek için acele etme.');
     },50);
   });
 }
 async function konOlc(r){
   if(!r.blob)return null;
-  try{const b=await sesCoz(r.blob),x=b.getChannelData(0);return olc(x,b.sampleRate)}catch{return null}
+  try{const b=await sesCoz(r.blob),x=b.getChannelData(0),m=olc(x,b.sampleRate);if(m)return m}catch(e){kTek('kayıt çözülemedi: '+(e?.name||'hata')+' '+r.blob.type)}
+  return r.ses>1000?{sure:r.ses/1000}:null; // çözülemeyen kayıtta yalnız süre bilinir
 }
 const KART={ki:'Cevapların kısa kaldı. Her soruya en az üç cümleyle karşılık ver.',ha:'Sesin alçak geliyor. Odanın öbür ucundaki birine anlatır gibi konuş.',du:'Uzun süre duraksız konuşuyorsun. Her cümlenin sonunda bir nefeslik sus.',sn:'Cümle sonlarında sesin sönüyor. Son kelimeyi de baştaki kadar duyur.',to:'Ses tonun düz gidiyor. Her cümlede bir kelimeyi seçip yükselt.'};
 function konSec(m,r,kul){ // ölçüme göre karşılık; aynı uyarı bir konuşmada bir kez
-  const S=[m.sure<6&&'ki',r.tepe<-44&&'ha',m.enUzun>9&&'du',m.son!=null&&m.son<-10&&'sn',m.ton!=null&&m.ton<3.5&&'to'].filter(Boolean),a=S.find(k=>!kul.has(k));
+  const S=[m.sure<6&&'ki',r.tab!=null&&r.tepe<-44&&r.tepe-r.tab<18&&'ha',m.enUzun>9&&'du',m.son!=null&&m.son<-10&&'sn',m.ton!=null&&m.ton<3.5&&'to'].filter(Boolean),a=S.find(k=>!kul.has(k));
   if(a&&kul.son!=='uyari'){kul.add(a);kul.son='uyari';return[a,Math.floor(Math.random()*SOHBET[a].length)]}
   kul.son='iyi';kul.n=(kul.n??Math.floor(Math.random()*4))+1;return['iy',kul.n%SOHBET.iy.length];
 }
 $('kBtn').onclick=async()=>{
   if(kn){if(kn.bitir)kn.bitir('bas');return}
-  dur();$('kSonuc').hidden=true;const k=kn={C:[]};
-  if(!mikYok){
-    kYaz(null,'Mikrofon açılıyor. İzin sorulursa kabul et.','Bekle');ayar.bekle={ne:'kon',at:Date.now()};yerel();
-    try{const st=await mikAl();if(k!==kn){st.getTracks().forEach(t=>t.stop());return}k.st=st;k.ac=new AudioContext();k.ac.resume().catch(()=>{});k.an=k.ac.createAnalyser();k.an.fftSize=2048;k.ac.createMediaStreamSource(st).connect(k.an);st.getAudioTracks()[0].onended=()=>{if(k===kn)dur()}}
-    catch(e){if(k!==kn)return;konKapat();$('kDur').textContent=mikHata(e,'Konuşmaya başla');return}
-    delete ayar.bekle;yerel();
+  dur();$('kSonuc').hidden=true;const k=kn={C:[]};kTek();
+  if(!mikYok){ // izin baştan alınır, sonra mikrofon ilk cevaba kadar kapanır
+    kYaz(null,'Mikrofon izni sorulursa “İzin ver”e bas.','Bekle');ayar.bekle={ne:'kon',at:Date.now()};yerel();k.izin=true;
+    try{const st=await mikAl(IOS);st.getTracks().forEach(t=>t.stop());if(k!==kn)return}
+    catch(e){if(k!==kn)return;konKapat();$('kDur').textContent=mikHata(e,'Konuşmaya başla');kTek(e?.name);return}
+    k.izin=false;delete ayar.bekle;yerel();
   }
-  $('kSon').hidden=false;const kul=new Set();let duy=0;
+  $('kSon').hidden=false;const kul=new Set();let duy=0,kes=0;
   try{
-    kYaz('Merhaba',mikYok?'Cevabın bitince düğmeye bas.':'Soruyu dinle, sonra anlat.','Dinle');if(!await konSes('ac',ayar.kn?1:0))return;
+    kYaz('Merhaba','Önce soruyu dinle, sonra sen konuş.','Dinle');if(!await konSes('ac',ayar.kn?1:0))return;
     for(let i=0;i<SORU;){
       const q=(ayar.kn||0)%SOHBET.so.length;ayar.kn=q+1;yerel();
-      $('kNo').textContent=`Soru ${i+1} / ${SORU}`;$('kGec').hidden=false;kYaz(SOHBET.so[q],'Soruyu dinle','Dinle');
+      $('kNo').textContent=`Soru ${i+1} / ${SORU}`;$('kGec').hidden=false;kYaz(SOHBET.so[q],'Soruyu dinle.','Dinle');
       if(!await konSes('so',q)){if(k===kn&&k.gec){k.gec=false;continue}return}
       let r;for(;;){
-        kYaz(null,mikYok?'Sesli cevap ver.':'Seni dinliyorum. Susunca devam ederim.','Cevabım bitti');r=await konDinle();if(k!==kn)return;
+        r=await konDinle();if(k!==kn)return;
+        if(r.neden==='kesik'&&kes++<3)continue;
         if(r.neden!=='yok')break;
-        if(duy++>=1){kYaz(null,SOHBET.dum[1],'');await konSes('dum',1);if(k!==kn)return;konKapat();$('kDur').textContent='Sesin gelmiyor. Mikrofonun açık olduğunu ve başka uygulamanın kullanmadığını denetle.';return}
-        kYaz(null,SOHBET.dum[duy-1],'Dinle');if(!await konSes('dum',duy-1))return;
+        // ses hiç gelmediyse bir kez uyar, sonra düğmeyle sürdür: konuşma kapanmaz
+        kBilgi(k,'ses duyulmadı');if(duy++){k.elle=true;continue}
+        kYaz(null,SOHBET.dum[0],'Dinle');if(!await konSes('dum',0))return;
       }
       $('kGec').hidden=true;if(r.neden==='gec')continue;
       kYaz(null,'','Dinle');const m=await konOlc(r);if(k!==kn)return;
-      if(m){k.C.push({q,m,blob:r.blob})}
-      i++;const[g,n]=m?konSec(m,r,kul):['iy',i%SOHBET.iy.length];kYaz(null,SOHBET[g][n],null);if(!await konSes(g,n))return;await bekle(350);if(k!==kn)return;
+      if(m)k.C.push({q,m,blob:r.blob});
+      i++;if(!m){if(!mikYok)kYaz(null,'Bu cevabın sesi alınamadı, devam ediyoruz.',null);await bekle(900);if(k!==kn)return;continue}
+      const[g,n]=konSec(m,r,kul);kYaz(null,SOHBET[g][n],null);if(!await konSes(g,n))return;await bekle(350);if(k!==kn)return;
     }
     kYaz('Bugünlük bu kadar','','');await konSes('ka',0);if(k===kn)konBitir();
-  }catch{if(k===kn){dur();$('kDur').textContent='Ses açılamadı. Bağlantını denetleyip yeniden dene.'}}
+  }catch(e){if(k===kn){konKapat();$('kDur').textContent=e?.name==='NotAllowedError'||e?.name==='NotReadableError'?mikHata(e,'Konuşmaya başla'):'Bir sorun çıktı. Düğmeye basıp yeniden başla.';kTek((e?.name||'')+' '+(e?.message||''))}}
 };
 $('kGec').onclick=()=>{if(!kn)return;if(kn.bitir)kn.bitir('gec');else{kn.gec=true;cal++;SES.pause()}};
 $('kSon').onclick=()=>{if(kn)kn.C.length?konBitir():dur()};
 // uygulamadan çıkınca mikrofon açık kalmasın
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&kn?.st)kn.C.length?konBitir():dur()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&kn&&!kn.izin)kn.C.length?konBitir():dur()});
 let kUrl=[];
 function konBitir(){
-  const C=kn.C;konKapat();if(!C.length)return;
-  const ort=f=>{const a=C.map(c=>f(c.m)).filter(v=>v!=null);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null},T=C.reduce((a,c)=>a+c.m.sure,0),v={sure:T,n:C.length,ton:ort(m=>m.ton),son:ort(m=>m.son),uz:Math.max(...C.map(c=>c.m.enUzun)),sus:C.reduce((a,c)=>a+c.m.sus,0)};
+  const C=kn.C,tek=$('kTek').textContent;konKapat();if(!C.length){if(!mikYok){$('kDur').textContent='Mikrofondan ses alamadım. Başka uygulama mikrofonu kullanıyorsa kapat, sonra yeniden dene. Olmazsa bu ekranın görüntüsünü gönder.';$('kTek').textContent=tek}return}
+  const ort=f=>{const a=C.map(c=>f(c.m)).filter(v=>v!=null);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null},T=C.reduce((a,c)=>a+c.m.sure,0),v={sure:T,n:C.length,ton:ort(m=>m.ton),son:ort(m=>m.son),uz:Math.max(0,...C.map(c=>c.m.enUzun||0)),sus:C.reduce((a,c)=>a+(c.m.sus||0),0)};
   for(const a in v)if(v[a]==null)delete v[a];yaz('kon-'+Date.now(),{v});
   const kart=(ad,s,b,n)=>`<div>${ad}<strong>${s} <small>${b}</small></strong><p>${n}</p></div>`;
-  $('kOlc').innerHTML=kart('Konuştuğun süre',Math.floor(T/60)?Math.floor(T/60)+':'+String(Math.round(T%60)).padStart(2,'0'):Math.round(T),T>=60?'dk':'sn',C.length+' soruya cevap verdin.')+kart('Duraklar',v.sus,'adet','En uzun duraksız bölüm '+S1(v.uz)+' saniye.')+(v.ton!=null?kart('Tonlama aralığı',S1(v.ton),'yarım ses',v.ton<4?'Tekdüzeye yakın.':'Canlı.'):'')+(v.son!=null?kart('Cümle sonu',isr(v.son),'dB',v.son<-9?'Son heceler sönüyor.':'Son heceler duyuluyor.'):'');
+  $('kOlc').innerHTML=kart('Konuştuğun süre',Math.floor(T/60)?Math.floor(T/60)+':'+String(Math.round(T%60)).padStart(2,'0'):Math.round(T),T>=60?'dk':'sn',C.length+' soruya cevap verdin.')+(v.uz?kart('Duraklar',v.sus,'adet','En uzun duraksız bölüm '+S1(v.uz)+' saniye.'):'')+(v.ton!=null?kart('Tonlama aralığı',S1(v.ton),'yarım ses',v.ton<4?'Tekdüzeye yakın.':'Canlı.'):'')+(v.son!=null?kart('Cümle sonu',isr(v.son),'dB',v.son<-9?'Son heceler sönüyor.':'Son heceler duyuluyor.'):'');
   const y=[T/C.length<6&&'ki',v.uz>9&&'du',v.son<-9&&'sn',v.ton<4&&'to'].find(Boolean);$('kNot').innerHTML='<strong>Bir sonraki konuşmada:</strong> '+(y?KART[y]:'Aynı rahatlıkla, cevaplarını birer cümle uzat.');
   kUrl.forEach(u=>URL.revokeObjectURL(u));kUrl=C.map(c=>URL.createObjectURL(c.blob));
   $('kCev').innerHTML=C.map((c,i)=>`<li><strong>${SOHBET.so[c.q]}</strong><audio controls src="${kUrl[i]}"></audio></li>`).join('');
