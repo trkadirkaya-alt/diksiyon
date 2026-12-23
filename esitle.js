@@ -43,7 +43,7 @@ function buk(a,b){
   return{ilk,son,puan};
 }
 // kişinin ses yolu boyuna en uyan çarpanla hizalar
-function hizala(x,xr,y,yr){const a=ozellik(x,xr);let en=null;for(const z of[1,.86,1.16]){const h=buk(a,ozellik(y,yr,z));if(h&&(!en||h.puan<en.puan))en={...h,z}}return en}
+function hizala(x,xr,y,yr){const a=ozellik(x,xr);let en=null;for(const z of[1,.86,1.16]){const b=ozellik(y,yr,z),h=buk(a,b);if(h&&(!en||h.puan<en.puan))en={...h,z,a,b}}return en}
 // örnekteki [başla,bitir] (10 ms) kelime aralıklarını kişinin kaydına taşır -> saniye
 function tasi(H,w){const t=.02,k=v=>Math.max(0,Math.min(H.ilk.length-1,Math.round(v/2)));return w.map(([a,b])=>[H.ilk[k(a)]*t,H.son[k(b)]*t+t])}
 /* Örneğin karelerine taşınmış iki ezgi ve kelime başına ortalama fark (kişi − örnek, yarım ses) */

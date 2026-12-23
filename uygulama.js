@@ -341,29 +341,38 @@ async function isle(blob,duy){
     else{v.hiz=n/m.sure*60;let s=0,son=-1;for(const[i,p]of P.entries())if(p.k&&++s===n)son=i;v.plan=P.slice(0,son).filter(p=>p.d).length;
       if(du){v.anl=du.slice(0,n).reduce((a,s)=>a+s/2,0)/n*100;metinCiz(du.map((s,i)=>i<n?s:2))}}
     if(!du)metinCiz()}
+  const uc=E.tip==='ses'?null:uclar(x,b.sampleRate);if(uc?.n){v.ucN=uc.n;v.ucS=uc.s}
+  ez=null;let Y=null;if(ornek()&&!yarim)try{Y=await ezgiHesap(x,b.sampleRate)}catch{}
+  // örnekle eşleşmeyen ve hızı akla yatkın olmayan kayıt puanlanmaz: ya eksik okundu ya da çok hızlı geçildi
+  const tm=temizlik(x,b.sampleRate),uymadi=!!ornek()&&!yarim&&!Y&&E.tip==='oku';if(uymadi&&E.hiz&&(v.hiz>E.hiz[1]*1.5||v.hiz<E.hiz[0]*.55))yarim=true;
+  const W=P.filter(p=>p.k).map(p=>p.w),L=yarim?[]:maddeler(E.tip,v,Y,{temiz:tm,ornek:!!ornek(),W,hedef:E.hedef,hiz:E.hiz,kac:du?W.filter((_,i)=>du[i]<2):[]});
+  if(L.length){if(L.length>1&&(E.tip==='ses'||tm>=25))v.pu=toplam(L);for(const m of L)v['p_'+m.id]=m.puan}
   for(const k in v)if(v[k]==null)delete v[k];
-  son={v,duy,onc,du,yarim};yaz('rec-'+Date.now(),{ex:E.id,v});if(!yarim)tamam(E.id);
+  son={v,duy,onc,du,yarim,ezg:ez?.enc};yaz('rec-'+Date.now(),{ex:E.id,v});if(!yarim)tamam(E.id);
   if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(blob);const vd=/^video/.test(blob.type);$('ses').hidden=vd;$('vid').hidden=!vd;$('ses').pause();$('vid').pause();$(vd?'ses':'vid').removeAttribute('src');$(vd?'vid':'ses').src=url;
   $('dalga').innerHTML=m.zarf.map(([h,a],i)=>`<rect class="${a?'':'d'}" x="${i+.15}" width=".7" y="${a?50-h*46:46}" height="${a?h*92:8}"/>`).join('');
   $('sBas').textContent=E.ad+': '+S1(m.sure)+' saniye';$('olcu').innerHTML=olculer(v,onc?.v,m).join('');
   $('duyulan').textContent=yarim?(v.hiz?'Metnin yalnız okuduğun bölümü ölçüldü.':'Metnin tamamı okunmamış görünüyor; hız ve durak planı hesaplanmadı.')+(duy?' Tanınan metin: '+duy:''):duy?'Tanınan metin: '+duy:E.tip==='oku'&&E.algi!==false?'Bu kayıtta kelime tanıma kullanılmadı. Dinlerken takıldığın kelimeleri kendin not et.':'';
-  $('ezgi').hidden=true;$('koc').hidden=true;$('bos').hidden=true;$('sonuc').hidden=false;$('durum').textContent='Ölçüm hazır, aşağıda.';
+  $('karne').innerHTML=karneHtml(L,v.pu,onc?.v?.pu,yarim?'Kayıt metinle eşleşmedi. Ya eksik okundu ya da çok hızlı geçildi. Metni baştan sona, ağır ağır yeniden oku.':E.tip==='ses'?'':tm<25?GUR:tm<31?'Arkada ses var; duraklar eksik ölçülmüş olabilir. Daha sessiz bir yerde kaydedersen sonuç kesinleşir.':uymadi?'Kaydın örnekle tam eşleşmedi, hataların metindeki yerini gösteremiyorum. Metni baştan sona, telefona yakın oku.':'');yerCiz(Y);kulakCiz(du);$('ayr').open=false;
+  $('ezgi').hidden=true;$('koc').hidden=true;$('bos').hidden=true;$('sonuc').hidden=false;$('durum').textContent='Ölçüm hazır, aşağıda.';if(ez)ezgiYaz();
   $('sonuc').scrollIntoView({behavior:sakin?'auto':'smooth',block:'start'});
-  if(ornek()&&!yarim)ezgiKur(x,b.sampleRate).catch(()=>{});
 }
 /* ---- ezgi: örnek ile kişinin perde eğrisi, kelime kelime hizalı ---- */
 let ez=null;
-async function ezgiKur(x,sr){
+async function ezgiHesap(x,sr){ // -> yerler; eşleşme güvenilir değilse null
   const id=E.id,w=ornek().w,{b}=await getir(dosyaAd()),c=new OfflineAudioContext(1,1,44100),o=(await c.decodeAudioData(await b.arrayBuffer())).getChannelData(0);
-  await bekle(60);if(E.id!==id)return;
-  const H=hizala(o,44100,x,sr),eo=ezgi(o,44100),ek=ezgi(x,sr);if(!H||!eo||!ek)return;
+  await bekle(30);if(E.id!==id)return null;
+  const H=hizala(o,44100,x,sr),eo=ezgi(o,44100),ek=ezgi(x,sr);if(!H||!eo||!ek)return null;
   const K=karsilastir(H,eo,ek,w),C=[];let n=0,s=0;for(const p of P){if(p.k){(C[s]??={a:n,b:n}).b=n;n++}else if(p.d===2&&C[s])s++}
-  const W=P.filter(p=>p.k);ez={id,w,K,C,W,o,x,sr,k:tasi(H,w),puan:H.puan};
-  const F=K.fark.map((v,i)=>[v,i]).filter(q=>q[0]!=null).sort((a,b)=>Math.abs(b[0])-Math.abs(a[0]));if(!F.length)return;
-  if(son){son.v.ezg=K.ort;son.ezg=F.slice(0,3).map(([v,i])=>({kelime:W[i].w,fark_yarim_ses:Math.round(v)}))}
+  const W=P.filter(p=>p.k);ez={id,w,K,C,W,o,x,sr,k:tasi(H,w),puan:H.puan,P};
+  const F=K.fark.map((v,i)=>[v,i]).filter(q=>q[0]!=null).sort((a,b)=>Math.abs(b[0])-Math.abs(a[0]));ez.F=F;ez.enc=F.slice(0,3).map(([v,i])=>({kelime:W[i].w,fark_yarim_ses:Math.round(v)}));
+  return H.puan>3.4?null:yerler(P,w,ez.k,o,44100,x,sr,K);
+}
+function ezgiYaz(){
+  const{F,W,K,C,puan}=ez;if(!F.length)return;
   $('ezC').innerHTML=C.length>1?C.map((q,i)=>`<button data-c="${i}">${esc(W.slice(q.a,q.a+2).map(p=>p.w).join(' ').replace(/[.,;:!?…]+$/,''))}…</button>`).join(''):'';
   const u=F[0],ad=`“${esc(W[u[1]].w.replace(/[.,;:!?…]+$/,''))}”`;
-  $('ezN').innerHTML=(H.puan>3.4?'Kayıt gürültülü ya da metinden farklı olabilir; eğri yaklaşıktır. ':'')+(Math.abs(u[0])<4.5?`Ezgin örneğe çok yakın: ortalama fark ${S1(K.ort)} yarım ses.`:`En çok ayrıldığın yer ${ad}: ${u[0]>0?'örnek alçalırken sen yüksekte kalmışsın':'örnek yükselirken sen alçakta kalmışsın'}. Ortalama fark ${S1(K.ort)} yarım ses.`)+' <span class="dim">Birebir aynısı olması gerekmez; vurgunun yerini ve cümle sonunu karşılaştır.</span>';
+  $('ezN').innerHTML=(puan>3.4?'Kayıt gürültülü ya da metinden farklı olabilir; eğri yaklaşıktır. ':'')+(Math.abs(u[0])<4.5?`Ezgin örneğe çok yakın: ortalama fark ${S1(K.ort)} yarım ses.`:`En çok ayrıldığın yer ${ad}: ${u[0]>0?'örnek alçalırken sen yüksekte kalmışsın':'örnek yükselirken sen alçakta kalmışsın'}. Ortalama fark ${S1(K.ort)} yarım ses.`)+' <span class="dim">Birebir aynısı olması gerekmez; vurgunun yerini ve cümle sonunu karşılaştır.</span>';
   $('ezgi').hidden=false;ezgiCiz(C.findIndex(q=>u[1]>=q.a&&u[1]<=q.b));
 }
 function ezgiCiz(n){
@@ -391,10 +400,69 @@ function olculer(v,o,m){
   if(v.anl!=null)kart('Anlaşılan kelime','%'+Math.round(v.anl),'',v.anl>=95?'Metin neredeyse eksiksiz anlaşıldı.':'Altı çizili kelimeleri hece hece söyle, sonra cümle içinde yeniden dene.',cub(v.anl,95,100,0,100),o?.anl!=null?'%'+Math.round(o.anl):null);
   if(v.dolgu!=null)kart('Dolgu kelimesi',v.dolgu,'adet',v.dolgu<=2?'Hedefin içindesin. Tanıma “ııı” sesini kaçırabilir, kaydı da dinle.':'Dolgu gelince ağzını kapat ve nefes al.','',o?.dolgu);
   kart('Durak',v.sus,v.plan?`/ ${v.plan} işaretli`:'adet',v.plan?(v.sus<v.plan*.6?'İşaretli durakların çoğunu geçtin.':v.sus>v.plan*1.35?'Fazladan bölünme var; bağlaman gereken yerlerde ulama yap.':'Duraklar metnin planıyla uyumlu.'):`Toplam sessizlik ${S1(m.susT)} sn.`,v.plan?cub(v.sus,v.plan*.6,v.plan*1.35,0,v.plan*2):'',o?.sus);
-  if(v.ton!=null)kart('Tonlama aralığı',S1(v.ton),'yarım ses',v.ton<4?'Tekdüzeye yakın. Vurgulu kelimede perdeni belirgin değiştir.':v.ton>11?'Çok geniş. Duygulu metinde uygun, haberde fazla.':'Canlı ve denetimli.',cub(v.ton,4,11,0,18),o?.ton!=null?S1(o.ton):null);
+  if(v.ton!=null)kart('Tonlama aralığı',S1(v.ton),'yarım ses',v.ton<6.5?'Tekdüzeye yakın. Vurgulu kelimede perdeni belirgin değiştir.':v.ton>17?'Çok geniş. Duygulu metinde uygun, haberde fazla.':'Canlı ve denetimli.',cub(v.ton,6.5,17,0,20),o?.ton!=null?S1(o.ton):null);
   if(v.son!=null)kart('Cümle sonu',isr(v.son),'dB',v.son<-9?'Son heceler sönüyor. Son kelime için nefes ayır.':'Son heceler duyuluyor.',cub(v.son,-9,0,-20,3),o?.son!=null?isr(o.son):null);
   return T;
 }
+
+/* ---- karne ---- */
+const EKS={dur:'durakları düzelt',hiz:'hızını ayarla',ton:'tonunu canlandır',son:'cümle sonlarını güçlendir',soz:'kelimeleri netleştir',uz:'daha uzun sür',den:'sesi düz tut',dol:'dolgu sözlerini bırak'};
+const GUR='Arkadaki ses yüksek; duraklar ve cümle sonları ölçülemedi. Sessiz bir yerde yeniden kaydet.';
+function karneHtml(L,pu,eski,uyari,konus){
+  if(!L.length)return`<div class="konce"><h3>Bu kayda puan vermedim</h3><p>${uyari||'Kayıttan yeterli ölçüm çıkmadı. Biraz daha uzun ve telefona yakın konuş.'}</p><div class="row"><button class="main" data-yine="${konus?'k':'s'}">${konus?'Yeniden konuş':'Yeniden kaydet'}</button></div></div>`;
+  if(pu==null)return`<div class="konce"><h3>Bu kayda puan vermedim</h3><p>${uyari||'Kayıttan yeterli ölçüm çıkmadı. Biraz daha uzun ve telefona yakın konuş.'}</p><div class="row"><button class="main" data-yine="${konus?'k':'s'}">${konus?'Yeniden konuş':'Yeniden kaydet'}</button></div></div><ul class="mad">${L.map(maddeHtml).join('')}</ul>`;
+  const o=once(L),f=eski!=null?pu-eski:null,ex=o&&EX[o.ex];
+  return`<div class="kpu"><strong>${pu}</strong><span>100 üzerinden<br>${f==null?'Bu senin başlangıç puanın.':f>1?`Geçen sefer ${eski}. ${f} puan arttı.`:f<-1?`Geçen sefer ${eski}. ${-f} puan düştü.`:`Geçen sefer ${eski}. Aynı düzeydesin.`}</span></div>`+(uyari?`<p class="dim">${uyari}</p>`:'')+
+   (o?`<div class="konce"><h3>Önce ${konus&&o.id==='uz'?'cevaplarını uzat':EKS[o.id]}</h3><p>${esc(o.ne)}</p><ol>${o.adim.map(a=>`<li>${esc(a)}</li>`).join('')}</ol><div class="row"><button class="main" data-yine="${konus?'k':'s'}">${konus?'Yeniden konuş':'Yeniden kaydet'}</button>${ex&&ex.id!==(konus?'':E.id)?`<button data-git="${ex.id}">Egzersizi aç: ${ex.ad}</button>`:''}</div></div>`
+     :`<div class="konce"><h3>Temiz bir ${konus?'konuşma':'kayıt'}</h3><p>Ölçülen her şey hedefin içinde. ${konus?'Bir sonrakinde cevaplarını birer cümle uzat.':'Aynı metni bir kez de bakmadan söyle ya da sonraki egzersize geç.'}</p></div>`)+
+   `<ul class="mad">${L.map(maddeHtml).join('')}</ul>`+(!konus&&E.tip==='oku'&&E.algi!==false&&SR&&!ayar.tani&&!tanYok&&!mikYok?'<p class="dim">Hangi kelimenin anlaşılmadığını da görmek istersen kelime tanımayı aç. Açıkken sesini tarayıcının hizmeti yazıya döker.</p><button data-tani>Kelime tanımayı aç</button>':'');
+}
+const maddeHtml=m=>`<li><strong>${m.ad}</strong><b class="${m.puan<60?'kotu':''}">${durum(m.puan)}, ${m.puan}</b><div><i style="width:${m.puan}%"></i></div>${m.ne?`<p>${esc(m.ne)}</p>`:''}</li>`;
+document.addEventListener('click',e=>{
+  const y=e.target.closest('[data-yine]'),g=e.target.closest('[data-git]');
+  if(e.target.closest('[data-tani]')){$('v-studyo').querySelector('.sheet').scrollIntoView({block:'start'});$('bTan').click()}
+  if(g){dur();sec(g.dataset.git);if(location.hash==='#studyo')$('v-studyo').querySelector('.sheet').scrollIntoView({block:'start'});else location.hash='studyo'}
+  else if(y){dur();if(y.dataset.yine==='k'){scrollTo(0,0);$('kBtn').click()}else{$('v-studyo').querySelector('.sheet').scrollIntoView({block:'start'});$('bKay').click()}}
+});
+// metnin üstünde hata etiketleri
+const YER={atla:['dur','Örnek burada duruyor, sen durmadan geçtin. Bu kelimeden sonra sus, içinden “bir” de.'],kisa:['nefes al','Burada cümle bitiyor. Durağın çok kısa; nefes alacak kadar bekle.'],faz:['bağla','Burada durak yok ama sen durdun. İki kelimeyi tek nefeste bağla.'],son:['güçlü bitir','Son hece sönüyor. Bu kelimeye nefes ayır, cümlenin başı kadar güçlü söyle.'],vur:['vurgula','Örnek bu kelimede yükseliyor, sende düz kalıyor olabilir. Sesini bir basamak yükselt.'],hiz:['yavaşla','Bu cümlede öteki cümlelerinden belirgin hızlısın. Ünlüleri aç, duraklara uy.']};
+let yerL=[];
+function yerCiz(Y){
+  yerL=[];$('yAc').textContent=$('yMet').textContent='';$('yer').hidden=true;if(!Y)return;
+  for(const t of['hiz','vur','son','kisa','atla','faz'])for(const q of Y[t])yerL.push(t==='hiz'?{t,i:q[0],a:q[0],b:q[1]}:{t,i:q,a:t==='vur'||t==='son'?Math.max(0,q-2):Math.max(0,q-1),b:t==='vur'?q:t==='son'?q:q+1});
+  if(!yerL.length)return;let n=-1;const o=[],d=(l,k)=>`<button class="${l.t==='vur'||l.t==='hiz'?'y':''}" data-y="${k}" aria-pressed="false">${YER[l.t][0]}</button>`;
+  for(const p of P){if(p.d){o.push(`<i style="font-style:normal;color:var(--dim)">${p.d===2?'//':'/'}</i>`);continue}if(!p.k){o.push(esc(p.w));continue}n++;
+    const q=yerL.map((l,k)=>[l,k]).filter(z=>z[0].i===n),on=q.filter(z=>z[0].t==='hiz'),ar=q.filter(z=>z[0].t!=='hiz');
+    o.push(...on.map(z=>d(...z)),ar.some(z=>z[0].t==='son'||z[0].t==='vur')?`<u>${esc(p.w)}</u>`:esc(p.w),...ar.map(z=>d(...z)))}
+  $('yMet').innerHTML=o.join(' ');$('yer').hidden=false;
+}
+$('yMet').onclick=e=>{const b=e.target.closest('[data-y]');if(!b)return;const l=yerL[b.dataset.y];for(const x of $('yMet').querySelectorAll('button'))x.setAttribute('aria-pressed',x===b);$('yAc').textContent=YER[l.t][1];ikili(l.a,l.b,0)};
+// a..b kelimelerini önce örnekten, sonra kişinin kaydından çalar; kim: 1 örnek, 2 kişi, 0 ikisi
+function ikili(a,b,kim,bitti_){
+  dur();$('ses').pause();$('vid').pause();if(!ez)return;const c=ab=new AudioContext(),{w,k,o,x,sr}=ez;c.resume().catch(()=>{});
+  const cal_=(d,f,p,q,z)=>{p=Math.max(0,p-.06);q=Math.min(d.length/f,Math.max(q+.1,p+.25));const s=c.createBufferSource(),g=c.createGain(),bf=c.createBuffer(1,d.length,f);bf.copyToChannel(d,0);let m=.01;for(let i=Math.floor(p*f);i<q*f;i+=7)m=Math.max(m,Math.abs(d[i]||0));g.gain.value=Math.min(12,.8/m);s.buffer=bf;s.connect(g).connect(c.destination);s.start(z,p,q-p);return z+q-p};
+  let z=c.currentTime+.06;if(kim!==2)z=cal_(o,44100,w[a][0]/100,w[b][1]/100,z)+.4;if(kim!==1)z=cal_(x,sr,k[a][0],k[b][1],z);
+  const id=setInterval(()=>{if(ab!==c||c.currentTime>=z){clearInterval(id);if(ab===c)dur();bitti_?.()}},80);
+}
+const cipl=w=>w.replace(/^[^\p{L}]+|[^\p{L}]+$/gu,'');
+function kulakCiz(du){
+  $('kulak').hidden=true;if(!ez||ez.puan>3.4)return;
+  const g=new Set(),S=ez.W.map((p,i)=>[i,cipl(p.w),zorluk(p.w)+(du&&du[i]<2?9:0)]).filter(q=>{const s=sade(q[1]);if(q[2]<2.4||g.has(s))return false;g.add(s);return true}).sort((a,b)=>b[2]-a[2]).slice(0,5).sort((a,b)=>a[0]-b[0]);if(S.length<2)return;
+  $('kuL').innerHTML=S.map(([i,w])=>`<li data-i="${i}" data-w="${esc(w)}"><span><strong>${esc(w)}</strong><small>${hecele(w)}${du&&du[i]<2?' · anlaşılmadı':''}</small></span><button data-k="0">Örnek, sonra ben</button><button data-k="iyi" aria-pressed="false">Aynı</button><button data-k="zor" aria-pressed="${!!ayar.kel?.[sade(w)]}">Farklı</button></li>`).join('');$('kulak').hidden=false;
+}
+$('kuL').onclick=e=>{const b=e.target.closest('button'),l=b?.closest('li');if(!l)return;const i=+l.dataset.i,k=b.dataset.k;if(k==='0'){ikili(i,i,0);return}
+  for(const x of l.querySelectorAll('[aria-pressed]'))x.setAttribute('aria-pressed',x===b);ayar.kel??={};const s=sade(l.dataset.w);if(k==='zor'){ayar.kel[s]={w:l.dataset.w,ex:E.id};l.querySelector('small').textContent=hecele(l.dataset.w)+' · '+ipucu(l.dataset.w)[2]}else{delete ayar.kel[s];l.querySelector('small').textContent=hecele(l.dataset.w)}yerel();ilerleme()};
+
+// beceriler: son beş kaydın madde puanları
+const BEC={soz:['Kelimeler','m4i'],hiz:['Hız','m7b'],dur:['Duraklar','m7f'],ton:['Tonlama','m6b'],son:['Cümle sonları','m1d'],uz:['Cevap uzunluğu','m7d']};
+function beceri(){const R=[...kayitlar(),...konusmalar()].sort((a,b)=>a.at-b.at);return Object.entries(BEC).map(([k,[ad,ex]])=>{const V=R.filter(r=>r.v?.['p_'+k]!=null&&!(k==='uz'&&r.v.enUzun!=null&&!r.v.n)).slice(-5).map(r=>r.v['p_'+k]);return V.length?{id:k,ad,ex,puan:Math.round(V.reduce((a,b)=>a+b,0)/V.length),n:V.length}:null}).filter(Boolean)}
+const zayif=()=>beceri().filter(b=>b.puan<85).sort((a,b)=>a.puan-b.puan)[0]||null;
+function beceriCiz(){
+  const B=beceri(),z=zayif(),K=Object.entries(ayar.kel||{});$('becB').hidden=!B.length&&!K.length;$('bec').innerHTML=B.map(maddeHtml).join('');
+  $('becO').innerHTML=z?`<div class="konce"><h3>En çok çalışman gereken: ${kucuk(z.ad)}</h3><p>Ortalaman ${z.puan}. Bu hafta her gün bir kez şunu yap.</p><div class="row"><button class="main" data-git="${z.ex}">${EX[z.ex].ad}</button></div></div>`:'';
+  $('kelB').hidden=!K.length;$('kel').innerHTML=K.map(([s,q])=>`<li><span><strong>${esc(q.w)}</strong><small>${hecele(q.w)} · ${ipucu(q.w)[2]}</small></span><button data-git="${EX[q.ex]?q.ex:'m4i'}">Çalış</button><button data-ks="${esc(s)}">Öğrendim</button></li>`).join('');
+}
+$('kel').onclick=e=>{const b=e.target.closest('[data-ks]');if(b){delete ayar.kel[b.dataset.ks];yerel();beceriCiz()}};
 
 /* ---- koç ---- */
 let sample=null;
@@ -473,7 +541,7 @@ function bugunCiz(){
   $('bBasla').textContent=b===n?'Serbest çalış':bas?'Derse devam et':'Derse başla';
   $('yol').innerHTML=g.plan.map((i,k)=>{const e=EX[i],z=g.bit[i];return`<li class="${z!=null?'tam':''}"><span class="no">${k+1}</span><div><strong>${e.ad}</strong><small>${NE[e.tip]}${e.mod.id!=='m0'?' · '+e.mod.ad:''}</small></div><span class="sn">${z!=null?['Bitti','Zordu','İdare eder','Kolaydı'][z]:Math.max(1,Math.round(dk(e)))+' dk'}</span><button data-ac="${i}">${z!=null?'Yinele':'Aç'}</button></li>`}).join('')+(()=>{const k=konusmalar().some(r=>gunK(r.at)===gunK(Date.now()));return`<li class="${k?'tam':''}"><span class="no">+</span><div><strong>Serbest konuşma</strong><small>Uygulama sorar, sen anlatırsın</small></div><span class="sn">${k?'Bitti':'5 dk'}</span><button data-kon>${k?'Yinele':'Aç'}</button></li>`})();
   const y=SIRA.find(i=>!bitti(i)),m=EX[y||'m8d'].mod,w=MOD.indexOf(m),zor=SIRA.filter(i=>D['ex-'+i]?.z===1&&EX[i].tip==='oku'&&(b===n||!g.plan.includes(i))).sort((a,c)=>D['ex-'+a].son-D['ex-'+c].son).slice(0,3).map(i=>EX[i].ad);
-  $('odak').innerHTML=`<div><h3>${w?w+'. hafta: ':''}${m.ad}</h3><p>${m.hedef}</p><p class="dim">${w?'Ölçütün: ':''}${m.olcut}</p></div><div><h3>${zor.length?'Sıradaki tekrarlar':'Nasıl çalışmalı?'}</h3><p>${zor.length?zor.join(', ')+'. Zorlandıkların öne geçer, kolay gelenler seyrekleşir.':'Önce dinle, sonra gölgele, en son kaydet. Her kayıttan sonra yalnız tek bir şeyi düzeltip yeniden söyle.'}</p></div>`;
+  const zy=zayif();$('odak').innerHTML=`<div><h3>${w?w+'. hafta: ':''}${m.ad}</h3><p>${m.hedef}</p><p class="dim">${w?'Ölçütün: ':''}${m.olcut}</p></div>${zy?`<div><h3>Zayıf yönün: ${kucuk(zy.ad)}</h3><p>Son kayıtlarında ortalaman ${zy.puan}. Derse bunu da ekle.</p><button data-git="${zy.ex}">${EX[zy.ex].ad}</button></div>`:''}<div><h3>${zor.length?'Sıradaki tekrarlar':'Nasıl çalışmalı?'}</h3><p>${zor.length?zor.join(', ')+'. Zorlandıkların öne geçer, kolay gelenler seyrekleşir.':'Önce dinle, sonra gölgele, en son kaydet. Her kayıttan sonra yalnız tek bir şeyi düzeltip yeniden söyle.'}</p></div>`;
 }
 function dersCiz(){
   const g=D[bugunK()],ac=!!g&&ayar.ders===bugunK()&&g.plan.includes(E.id);$('ders').hidden=!ac;$('nasil').hidden=!ac;if(!ac)return;
@@ -499,22 +567,22 @@ function ilerleme(){
   const B=SIRA.filter(bitti).length;
   $('gBas').textContent=!R.length&&!N.length?'İlk konuşman burada iz bırakacak':!R.length?'Konuşmaya başladın':B===SIRA.length?'Programı tamamladın':'Sıradaki: '+EX[SIRA.find(i=>!bitti(i))].ad;
   $('gBig').innerHTML=[[seri,'gün üst üste'],[N.length,'konuşma'],[R.length,'kayıt'],[B+'/'+SIRA.length,'egzersiz']].map(([a,b])=>`<div><strong>${a}</strong>${b}</div>`).join('');
-  $('modb').innerHTML=MOD.map(m=>{const n=m.ex.filter(e=>bitti(e.id)).length;return`<span>${m.ad}</span><div><i style="width:${n/m.ex.length*100}%"></i></div><span class="n">${n}/${m.ex.length}</span>`}).join('');
-  $('kay').innerHTML=[...R,...N].sort((a,b)=>a.at-b.at).slice(-12).reverse().map(r=>{const v=r.v||{},p=v.n?[v.n+' cevap',Math.round(v.sure)+' sn konuştun',v.ton!=null&&S1(v.ton)+' yarım ses'].filter(Boolean):[v.hiz!=null&&Math.round(v.hiz)+' kelime/dk',v.anl!=null&&'%'+Math.round(v.anl)+' anlaşıldı',v.ton!=null&&S1(v.ton)+' yarım ses',v.enUzun!=null&&S1(v.enUzun)+' sn kesintisiz'].filter(Boolean);
+  beceriCiz();$('modb').innerHTML=MOD.map(m=>{const n=m.ex.filter(e=>bitti(e.id)).length;return`<span>${m.ad}</span><div><i style="width:${n/m.ex.length*100}%"></i></div><span class="n">${n}/${m.ex.length}</span>`}).join('');
+  $('kay').innerHTML=[...R,...N].sort((a,b)=>a.at-b.at).slice(-12).reverse().map(r=>{const v=r.v||{},p=v.n?[v.pu!=null&&v.pu+' puan',v.n+' cevap',Math.round(v.sure)+' sn konuştun',v.ton!=null&&S1(v.ton)+' yarım ses'].filter(Boolean):[v.pu!=null&&v.pu+' puan',v.hiz!=null&&Math.round(v.hiz)+' kelime/dk',v.anl!=null&&'%'+Math.round(v.anl)+' anlaşıldı',v.ton!=null&&S1(v.ton)+' yarım ses',v.enUzun!=null&&S1(v.enUzun)+' sn kesintisiz'].filter(Boolean);
     return`<li><span><strong>${esc(r.k.startsWith('kon-')?'Konuşma':EX[r.ex]?.ad||'Egzersiz')}</strong> <small>${new Date(r.at).toLocaleString('tr',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}</small><br>${esc(p.join(', '))}</span><button data-sil="${esc(r.k)}">Sil</button></li>`}).join('')||'<li>Henüz kayıt yok. “Konuş” sayfasında ilk konuşmanı yap ya da “Bugün” sayfasındaki ilk derse başla.</li>';
   $('saklama').textContent=uzak?'Sonuçların hesabında, yalnız sana açık biçimde saklanır.':'Sonuçların yalnız bu cihazda duruyor.';
   const g=(ad,k,birim,b,R=kayitlar())=>{const V=R.filter(r=>r.v?.[k]!=null).slice(-30).map(r=>r.v[k]),w=Math.max(260,$('graf').clientWidth/($('graf').clientWidth>980?3:$('graf').clientWidth>640?2:1)-34),h=150;
     if(!V.length)return`<div><h3>${ad}</h3><svg viewBox="0 0 ${w} ${h}"><line x1="0" x2="${w}" y1="${h-24}" y2="${h-24}" stroke="var(--line)"/><text x="0" y="${h-34}">İlk kayıttan sonra dolacak</text></svg></div>`;
     const lo=Math.min(...V),hi=Math.max(...V),X=i=>V.length<2?w/2:8+i*(w-60)/(V.length-1),Y=v=>hi===lo?70:112-(v-lo)/(hi-lo)*84,s=V.at(-1);
     return`<div><h3>${ad}</h3><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${ad}, son değer ${S1(s,b)} ${birim}"><path d="M${V.map((v,i)=>X(i)+' '+Y(v)).join('L')}"/>${V.map((v,i)=>`<circle cx="${X(i)}" cy="${Y(v)}" r="${i===V.length-1?6:3.5}"/>`).join('')}<text x="${Math.min(w-4,X(V.length-1)+44)}" y="${Y(s)-12}" text-anchor="end" style="fill:var(--ink);font-weight:700;font-size:16px">${S1(s,b)}</text><text x="0" y="${h-6}">${V.length<2?'İkinci kayıttan sonra çizgiye dönüşür':`En düşük ${S1(lo,b)}, en yüksek ${S1(hi,b)} ${birim}`}</text></svg></div>`};
-  $('graf').innerHTML=g('Konuşmada cevap uzunluğu','ort','saniye',0,N.map(r=>({...r,v:{ort:r.v?.n?r.v.sure/r.v.n:null}})))+g('Hız','hiz','kelime/dk',0)+g('Anlaşılan kelime, %','anl','',0)+g('Tonlama aralığı','ton','yarım ses',1);
+  $('graf').innerHTML=g('Kayıt puanı','pu','puan',0)+g('Konuşmada cevap uzunluğu','ort','saniye',0,N.map(r=>({...r,v:{ort:r.v?.n?r.v.sure/r.v.n:null}})))+g('Hız','hiz','kelime/dk',0)+g('Anlaşılan kelime, %','anl','',0)+g('Tonlama aralığı','ton','yarım ses',1);
 }
 $('kay').onclick=e=>{const b=e.target.closest('[data-sil]');if(!b)return;if(b.dataset.emin){yaz(b.dataset.sil,{sil:true})}else{b.dataset.emin=1;b.textContent='Emin misin? Sil'}};
 
 /* ---- konuş: uygulama sorar, kişi anlatır, susunca sıradaki soruya geçilir ----
    Mikrofon her cevap için yeniden açılır, soru çalarken kapalıdır: iPhone, ses çalarken açık duran mikrofonu susturabiliyor.
    kn: {C cevaplar, st akış, ac, an, iv, rec, bitir, elle, izin}. Karşılıklar yalnız ses ölçümüne göre seçilir. */
-const SORU=5,SURUM='5',IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1);
+const SORU=5,SURUM='6',IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1);
 // WhatsApp, Instagram gibi uygulamaların iç tarayıcısı: mikrofon çoğunlukla kapalıdır
 const ICERDE=IOS&&!/Safari\//.test(navigator.userAgent)&&!navigator.standalone&&!self.claude;
 const kYaz=(s,d,b)=>{if(s!=null)$('kSoru').textContent=s;if(d!=null)$('kDur').textContent=d;if(b!=null)$('kYaz').textContent=b};
@@ -572,7 +640,7 @@ async function konDinle(){ // -> {neden:'sus'|'bas'|'yok'|'gec'|'sure'|'kesik'|'
 }
 async function konOlc(r){
   if(!r.blob)return null;
-  try{const b=await sesCoz(r.blob),x=b.getChannelData(0),m=olc(x,b.sampleRate);if(m)return m}catch(e){kTek('kayıt çözülemedi: '+(e?.name||'hata')+' '+r.blob.type)}
+  try{const b=await sesCoz(r.blob),x=b.getChannelData(0),m=olc(x,b.sampleRate);if(m)return{...m,uc:uclar(x,b.sampleRate),tm:temizlik(x,b.sampleRate)}}catch(e){kTek('kayıt çözülemedi: '+(e?.name||'hata')+' '+r.blob.type)}
   return r.ses>1000?{sure:r.ses/1000}:null; // çözülemeyen kayıtta yalnız süre bilinir
 }
 const KART={ki:'Cevapların kısa kaldı. Her soruya en az üç cümleyle karşılık ver.',ha:'Sesin alçak geliyor. Odanın öbür ucundaki birine anlatır gibi konuş.',du:'Uzun süre duraksız konuşuyorsun. Her cümlenin sonunda bir nefeslik sus.',sn:'Cümle sonlarında sesin sönüyor. Son kelimeyi de baştaki kadar duyur.',to:'Ses tonun düz gidiyor. Her cümlede bir kelimeyi seçip yükselt.'};
@@ -650,11 +718,10 @@ $('yGon').onclick=async()=>{const u=location.href.split('#')[0];try{if(navigator
 let kUrl=[];
 function konBitir(){
   const C=kn.C,tek=$('kTek').textContent;konKapat();if(!C.length){if(!mikYok){$('kDur').textContent='Mikrofondan ses alamadım. Başka uygulama mikrofonu kullanıyorsa kapat, sonra yeniden dene. Olmazsa bu ekranın görüntüsünü gönder.';$('kTek').textContent=tek}return}
-  const ort=f=>{const a=C.map(c=>f(c.m)).filter(v=>v!=null);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null},T=C.reduce((a,c)=>a+c.m.sure,0),v={sure:T,n:C.length,ton:ort(m=>m.ton),son:ort(m=>m.son),uz:Math.max(0,...C.map(c=>c.m.enUzun||0)),sus:C.reduce((a,c)=>a+(c.m.sus||0),0)};
+  const ort=f=>{const a=C.map(c=>f(c.m)).filter(v=>v!=null);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null},T=C.reduce((a,c)=>a+c.m.sure,0),v={sure:T,n:C.length,ton:ort(m=>m.ton),son:ort(m=>m.son),uz:Math.max(0,...C.map(c=>c.m.enUzun||0)),sus:C.reduce((a,c)=>a+(c.m.sus||0),0),ucN:C.reduce((a,c)=>a+(c.m.uc?.n||0),0),ucS:C.reduce((a,c)=>a+(c.m.uc?.s||0),0)};
+  if(!v.uz)delete v.uz;const eski=konusmalar().at(-1)?.v?.pu,tz=C.map(c=>c.m.tm).filter(t=>t!=null).sort((a,b)=>a-b),tm=tz.length?tz[tz.length>>1]:null,L=maddeler('konus',v,null,{temiz:tm});if(L.length>1&&(tm==null||tm>=25))v.pu=toplam(L);for(const m of L)v['p_'+m.id]=m.puan;
   for(const a in v)if(v[a]==null)delete v[a];yaz('kon-'+Date.now(),{v});
-  const kart=(ad,s,b,n)=>`<div>${ad}<strong>${s} <small>${b}</small></strong><p>${n}</p></div>`;
-  $('kOlc').innerHTML=kart('Konuştuğun süre',Math.floor(T/60)?Math.floor(T/60)+':'+String(Math.round(T%60)).padStart(2,'0'):Math.round(T),T>=60?'dk':'sn',C.length+' soruya cevap verdin.')+(v.uz?kart('Duraklar',v.sus,'adet','En uzun duraksız bölüm '+S1(v.uz)+' saniye.'):'')+(v.ton!=null?kart('Tonlama aralığı',S1(v.ton),'yarım ses',v.ton<4?'Tekdüzeye yakın.':'Canlı.'):'')+(v.son!=null?kart('Cümle sonu',isr(v.son),'dB',v.son<-9?'Son heceler sönüyor.':'Son heceler duyuluyor.'):'');
-  const y=[T/C.length<6&&'ki',v.uz>9&&'du',v.son<-9&&'sn',v.ton<4&&'to'].find(Boolean);$('kNot').innerHTML='<strong>Bir sonraki konuşmada:</strong> '+(y?KART[y]:'Aynı rahatlıkla, cevaplarını birer cümle uzat.');
+  $('kKarne').innerHTML=karneHtml(L,v.pu,eski,tm!=null&&tm<25?GUR:'',1);
   kUrl.forEach(u=>URL.revokeObjectURL(u));kUrl=C.map(c=>URL.createObjectURL(c.blob));
   $('kCev').innerHTML=C.map((c,i)=>`<li><strong>${SOHBET.so[c.q]}</strong><audio controls src="${kUrl[i]}"></audio></li>`).join('');
   $('kSonuc').hidden=false;kYaz('Güzel konuştuk','Özetin aşağıda. İstersen yeni sorularla devam et.','Yeniden konuş');$('kSonuc').scrollIntoView({behavior:sakin?'auto':'smooth',block:'start'});
