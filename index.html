@@ -43,7 +43,7 @@ input[type=range]{accent-color:var(--red);width:100%;height:32px;margin:0}
 #ipucu{font-size:17px;min-height:3.1em;margin:0}
 .sheet{background:var(--sheet);border-radius:24px;padding:clamp(16px,2.6vw,32px)}
 .sheet label:not(.btn){font-size:14px;color:var(--dim)}
-#dosya,#kam{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}#dosya:focus-visible,#kam:focus-visible{outline:none}.btn:has(+#dosya:focus-visible),.btn:has(+#kam:focus-visible){outline:3px solid var(--red);outline-offset:2px}
+#dosya{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}#dosya:focus-visible{outline:none}.btn:has(+#dosya:focus-visible){outline:3px solid var(--red);outline-offset:2px}
 #metin{font-size:clamp(21px,2.2vw,27px);line-height:1.5;font-weight:500;margin:16px 0 12px;max-width:none}
 #metin b{font-weight:800;color:var(--red)}
 #metin i{font-style:normal;color:var(--dim);font-weight:400;padding-inline:.1em}
@@ -57,6 +57,11 @@ input[type=range]{accent-color:var(--red);width:100%;height:32px;margin:0}
 .tempo{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 14px;align-items:center;margin-top:16px}
 .tempo label{grid-column:1/-1}.tempo output{font-weight:700;font-variant-numeric:tabular-nums}
 #durum{min-height:1.6em;margin:12px 0 0;font-weight:500}
+/* telefonda kayıt sürerken metin bütün ekranı kaplar */
+#okuma{position:fixed;inset:0;z-index:50;background:var(--sheet);color:var(--ink);display:flex;flex-direction:column;padding:max(16px,env(safe-area-inset-top)) 20px max(16px,env(safe-area-inset-bottom))}#okuma[hidden]{display:none}
+.okur,.okur body{overflow:hidden}
+#oMet{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:flex;font-weight:500;line-height:1.45;overflow-wrap:anywhere}#oMet>div{margin:auto 0;width:100%}#oMet b{font-weight:800;color:var(--red)}#oMet i{font-style:normal;color:var(--dim);font-weight:400}#oMet small{display:block;margin-top:14px;font-size:16px;color:var(--dim);font-weight:400}
+#oAlt{padding-top:12px;border-top:1px solid var(--line)}#oSev{height:8px;border-radius:9px;background:var(--soft);overflow:hidden}#oSev i{display:block;height:100%;width:0;background:var(--red)}#oDur{margin:10px 0;font-variant-numeric:tabular-nums}#oBit{width:100%;min-height:60px;font-size:20px}
 #seviye{height:8px;border-radius:9px;background:var(--soft);margin-top:12px;overflow:hidden}
 #seviye i{display:block;height:100%;width:0;background:var(--red)}
 .nefes{display:grid;place-items:center;min-height:270px}
@@ -170,7 +175,7 @@ a{color:inherit;text-underline-offset:3px}
  <svg id="kAg" viewBox="50 0 300 262" aria-hidden="true"></svg>
  <button id="kBtn" class="main"><i id="kHal"></i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5V22"/></svg><span id="kYaz">Konuşmaya başla</span></button>
  <p id="kDur" role="status"></p>
- <div class="row"><button id="kGec" hidden>Başka soru</button><button id="kSon" hidden>Konuşmayı bitir</button><button id="kKop" hidden>Bağlantıyı kopyala</button></div>
+ <div class="row"><button id="kGec" hidden>Başka soru</button><button id="kSon" hidden>Konuşmayı bitir</button><a class="btn" id="kAc" href="https://trkadirkaya-alt.github.io/diksiyon/#konus" target="_blank" rel="noopener" hidden>Sitede konuş, ölçüm al</a><button id="kKop" hidden>Bağlantıyı kopyala</button></div>
  <div id="kKur" hidden><p></p><div class="row"><button id="kKurB" hidden>Telefona kur</button><button id="kKurT">Tamam</button></div></div>
  <p id="kTek"></p>
 </div></section>
@@ -202,7 +207,7 @@ a{color:inherit;text-underline-offset:3px}
   <div id="sira" hidden><span role="status"></span><small></small><button id="sDur">Durdur</button></div>
   <div class="ses" id="sesSec" hidden><span class="iki" role="group" aria-label="Örnek ses"><button data-v="k">Kadın sesi</button><button data-v="e">Erkek sesi</button></span></div>
   <div class="row">
-   <button id="bDin" hidden>Örnek dinle</button><button id="bGol" hidden>Gölgele</button><button class="main" id="bKay">Kaydı başlat</button><label class="btn main" id="bKam" for="kam" hidden>Kamerayla kaydet</label><input type="file" id="kam" accept="video/*" capture="user"><button class="main" id="bNef" hidden>Sayacı başlat</button><button class="main" id="bIsn" hidden>Isınmayı başlat</button><button id="bGec" hidden>Bu adımı geç</button><button id="bKon" hidden>Yeni konu</button>
+   <button id="bDin" hidden>Örnek dinle</button><button id="bGol" hidden>Gölgele</button><button class="main" id="bKay">Kaydı başlat</button><a class="btn main" id="bKam" href="https://trkadirkaya-alt.github.io/diksiyon/#studyo" target="_blank" rel="noopener" hidden>Kaydı sitede yap</a><button class="main" id="bNef" hidden>Sayacı başlat</button><button class="main" id="bIsn" hidden>Isınmayı başlat</button><button id="bGec" hidden>Bu adımı geç</button><button id="bKon" hidden>Yeni konu</button>
   </div>
   <div class="row alt">
    <button id="bTem">Sessiz tempo</button><button id="bSon">Sonraki egzersiz</button>
@@ -221,6 +226,7 @@ a{color:inherit;text-underline-offset:3px}
  </div>
 </div></section>
 <section class="son"><div class="in">
+ <div id="okuma" role="dialog" aria-modal="true" aria-label="Kayıt sürüyor, metni oku" hidden><div id="oMet" tabindex="0"></div><div id="oAlt"><div id="oSev"><i></i></div><p id="oDur"></p><button class="main" id="oBit">Okudum, bitir</button></div></div>
  <div id="bos"><h2>Kaydını al, ölçümünü burada gör</h2>
   <p>Hız, duraklar, tonlama aralığı ve cümle sonlarındaki ses düşüşü doğrudan kaydından hesaplanır. “Kelime tanımayı aç” düğmesi görünüyorsa ona basıp izin ver; anlaşılmayan kelimeler metinde altı dalgalı çizilir.</p>
   <p class="dim">Ses kaydın saklanmaz ve hiçbir yere gönderilmez; yalnız ölçüm sonuçları bu cihazda tutulur.</p></div>
