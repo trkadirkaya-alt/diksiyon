@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<title>Diksiyon stüdyosu</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="yazi/onest.css"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="simge-192.png"><link rel="apple-touch-icon" href="simge-192.png"><meta name="theme-color" content="#ffc6cd" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#3a111d" media="(prefers-color-scheme:dark)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Diksiyon"><meta name="description" content="Türkçe diksiyon eğitimi: konuş, dinle, gölgele, kaydet ve ölç.">
+<style>
+:root{color-scheme:light dark;--pink:light-dark(#ffc6cd,#3a111d);--sheet:light-dark(#fff,#1d0910);--soft:light-dark(#ffeaed,#2b0d17);--ink:light-dark(#2b0813,#ffe6ea);--dim:light-dark(#75404e,#d3a1ad);--red:light-dark(#c8102e,#ff6b7d);--onred:light-dark(#fff,#2b0813);--line:light-dark(#2b081326,#ffe6ea2e)}
+@supports not (color:light-dark(red,red)){:root{--pink:#ffc6cd;--sheet:#fff;--soft:#ffeaed;--ink:#2b0813;--dim:#75404e;--red:#c8102e;--onred:#fff;--line:#2b081326}@media(prefers-color-scheme:dark){:root{--pink:#3a111d;--sheet:#1d0910;--soft:#2b0d17;--ink:#ffe6ea;--dim:#d3a1ad;--red:#ff6b7d;--onred:#2b0813;--line:#ffe6ea2e}}}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--sheet);color:var(--ink);font:16px/1.55 Onest,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+[hidden]{display:none!important}
+.in{max-width:1240px;margin:auto;padding-inline:max(16px,4vw)}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:6px 20px;background:var(--pink);padding:10px max(16px,4vw);}
+h1{font-size:22px;font-weight:800;margin:0;line-height:1.1;margin-inline-end:auto}
+nav{display:flex;overflow-x:auto;gap:2px}
+nav a{flex:none;color:var(--ink);text-decoration:none;padding:10px 12px;border-radius:99px;font-weight:500;min-height:44px}
+nav a[aria-current]{background:var(--ink);color:var(--pink)}
+h2{font-size:clamp(28px,4vw,42px);line-height:1.08;font-weight:800;margin:0 0 12px;text-wrap:balance}
+h3{font-size:20px;line-height:1.25;margin:0 0 8px;font-weight:700}
+p{margin:0 0 12px;max-width:68ch}
+small,.dim{color:var(--dim)}small{font-size:14px}
+button,select,input,textarea{font:inherit;color:inherit}
+button,.btn{min-height:44px;padding:9px 18px;border-radius:99px;border:1.5px solid var(--ink);background:none;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button:disabled{opacity:.45;cursor:default}
+button.main,.btn.main{background:var(--red);border-color:var(--red);color:var(--onred)}
+button[aria-pressed=true]{background:var(--ink);color:var(--sheet)}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+select,input[type=search],textarea{width:100%;min-height:46px;padding:10px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--sheet)}
+textarea{min-height:120px;resize:vertical;line-height:1.5}
+input[type=range]{accent-color:var(--red);width:100%;height:32px;margin:0}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+/* stüdyo */
+.stage{background:var(--pink);padding-block:8px 36px}
+.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(18px,3vw,44px);align-items:start}
+.stage .duo{grid-template:"m s" auto "t s" 1fr/minmax(0,5fr) minmax(0,8fr);row-gap:20px}.mouth{grid-area:m}.sheet{grid-area:s}.teknik{grid-area:t}.teknik ol{padding-inline-start:1.2em;margin:0}.teknik li{margin-bottom:8px}
+.mouth svg{display:block;width:100%;height:auto;max-height:40vh}
+.vow{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin-block:4px 14px}
+.vow button{padding:0;font-size:22px;font-weight:700;border-color:transparent}
+.vow button[aria-pressed=true]{color:var(--pink)}
+#ipucu{font-size:17px;min-height:3.1em;margin:0}
+.sheet{background:var(--sheet);border-radius:24px;padding:clamp(16px,2.6vw,32px)}
+.sheet label:not(.btn){font-size:14px;color:var(--dim)}
+#dosya,#kam{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}#dosya:focus-visible,#kam:focus-visible{outline:none}.btn:has(+#dosya:focus-visible),.btn:has(+#kam:focus-visible){outline:3px solid var(--red);outline-offset:2px}
+#metin{font-size:clamp(21px,2.2vw,27px);line-height:1.5;font-weight:500;margin:16px 0 12px;max-width:none}
+#metin b{font-weight:800;color:var(--red)}
+#metin i{font-style:normal;color:var(--dim);font-weight:400;padding-inline:.1em}
+#metin span{border-radius:6px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+#metin .on,#metin .cumle{margin:-3px -5px;padding:3px 5px}
+#metin .on{background:var(--ink);color:var(--sheet)}#metin .on b{color:inherit}
+#metin .cumle{background:var(--pink)}
+#metin .yok{text-decoration:underline wavy var(--red) 2px;text-underline-offset:6px}
+#metin .yakin{text-decoration:underline dotted 3px;text-underline-offset:6px}
+#not{color:var(--dim);margin-bottom:16px}
+.tempo{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 14px;align-items:center;margin-top:16px}
+.tempo label{grid-column:1/-1}.tempo output{font-weight:700;font-variant-numeric:tabular-nums}
+#durum{min-height:1.6em;margin:12px 0 0;font-weight:500}
+#seviye{height:8px;border-radius:9px;background:var(--soft);margin-top:12px;overflow:hidden}
+#seviye i{display:block;height:100%;width:0;background:var(--red)}
+.nefes{display:grid;place-items:center;min-height:270px}
+.nefes>*{grid-area:1/1}
+.top{width:250px;height:250px;border-radius:50%;background:var(--pink);transform:scale(.45)}
+.nefes div:last-child{position:relative;z-index:1;text-align:center;font-size:20px;font-weight:700}
+.nefes strong{display:block;font-size:56px;line-height:1;font-variant-numeric:tabular-nums}
+
+#yardim{background:var(--soft);border-radius:18px;padding:18px 20px;margin-top:12px}#yardim ol{margin:0 0 14px;padding-inline-start:1.3em}#yardim li{margin-bottom:8px}
+
+.isn{display:grid;gap:10px;align-content:center;min-height:270px}
+.isn h3{font-size:clamp(30px,4vw,44px);line-height:1.05;margin:0;font-weight:800}
+.isn p{font-size:20px;line-height:1.45;margin:0;min-height:4.4em}
+.isn strong{font-size:56px;line-height:1;font-variant-numeric:tabular-nums}
+.adm{display:flex;gap:4px}.adm i{flex:1;height:8px;border-radius:9px;background:var(--soft);overflow:hidden}.adm i::before{content:"";display:block;height:100%;width:var(--d,0%);background:var(--red)}
+.iki{display:inline-flex;border:1.5px solid var(--ink);border-radius:99px;overflow:hidden}.iki button{border:0;border-radius:0;padding-inline:14px}.iki button:focus-visible{outline-offset:-4px}
+.ses{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:12px}
+.alt{margin-top:6px;gap:0 6px}.alt button,.alt .btn{border-color:transparent;padding-inline:8px;text-decoration:underline;text-underline-offset:4px;font-weight:500}.alt .btn.main{text-decoration:none;padding-inline:18px;font-weight:600}
+#metin .sen{background:var(--red);color:var(--onred);margin:-3px -5px;padding:3px 5px}#metin .sen b,#metin .sen i{color:inherit}#metin .cumle.on,#metin .sen.on{background:var(--ink);color:var(--sheet)}
+#sira{position:sticky;bottom:12px;z-index:5;display:flex;align-items:center;gap:12px;font-size:20px;font-weight:700;padding:8px 8px 8px 18px;border-radius:14px;background:var(--pink);margin-bottom:12px}#sira.ben{background:var(--red);color:var(--onred)}#sira button{background:var(--ink);color:var(--sheet);border-color:var(--ink)}#sira small{color:inherit;font-weight:500;margin-inline-start:auto}
+#ders{margin-bottom:18px}#ders div:first-child{display:flex;justify-content:space-between;gap:12px;font-weight:600;margin-bottom:8px}
+#nasil{border-top:1px solid var(--line);margin-top:18px;padding-top:16px}#nasil p{margin-bottom:10px;font-weight:600}
+
+/* bugün */
+.bug{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(18px,4vw,60px);align-items:center;padding-block:clamp(10px,3vw,40px)}
+.bug h2{font-size:clamp(38px,6.4vw,84px);line-height:.98;letter-spacing:-.02em}
+.bug p{font-size:19px}.bug svg{display:block;width:100%;height:auto;max-height:44vh}
+button.dev{font-size:20px;padding:15px 30px}
+.yol{list-style:none;padding:0;margin:0}
+.yol li{display:grid;grid-template-columns:56px minmax(0,1fr) auto auto;gap:4px 16px;align-items:center;border-top:1px solid var(--line);padding:16px 0}
+.yol .no{font-size:34px;font-weight:800;line-height:1;color:var(--red);font-variant-numeric:tabular-nums}
+.yol strong{font-size:20px;line-height:1.25;display:block}.yol .sn{font-variant-numeric:tabular-nums;color:var(--dim)}
+.yol .tam strong{text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:var(--red)}
+.odak{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px clamp(24px,5vw,72px)}
+
+/* ezgi */
+#ezgi{margin-block:30px 26px}#ezg svg{display:block;width:100%;height:auto;background:var(--soft);border-radius:14px}
+#ezg text{font-size:13px;fill:var(--ink)}#ezg .o{fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:.45}#ezg .k{fill:none;stroke:var(--red);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.lej{display:flex;gap:18px;flex-wrap:wrap;margin-block:10px;font-size:15px}.lej i{display:inline-block;width:26px;height:4px;border-radius:9px;vertical-align:middle;margin-inline-end:7px;background:var(--red)}.lej span:first-child i{background:var(--ink);opacity:.45}
+/* konuş */
+.kon{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;min-height:min(780px,calc(100svh - 66px));justify-content:center;padding-block:20px}
+.kon h2{font-size:clamp(28px,4.4vw,52px);line-height:1.1;max-width:20ch;margin:0;min-height:2.2em;display:grid;align-items:center;text-wrap:balance}.kon p{margin:0;font-size:18px;max-width:44ch;min-height:1.5em}#kNo{font-weight:700;font-variant-numeric:tabular-nums}
+#kAg{width:min(300px,62vw);height:auto;max-height:26vh}.kon .row{justify-content:center;min-height:46px}
+#kBtn{position:relative;display:flex;align-items:center;gap:14px;font-size:22px;padding:20px 34px;min-height:84px;margin-block:6px}
+#kBtn svg{width:36px;height:36px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}#kBtn rect{fill:currentColor}
+#kHal{position:absolute;inset:0;border-radius:99px;box-shadow:0 0 0 calc(var(--s,0)*26px) color-mix(in srgb,var(--red) 28%,transparent);pointer-events:none}
+.cev{padding-inline-start:1.3em}.cev li{padding:14px 0;border-top:1px solid var(--line)}.cev audio{margin-top:8px;max-width:480px;display:block}
+/* sınav */
+#sinav{background:var(--pink);border-radius:24px;padding:clamp(18px,3vw,32px);margin-block:22px 28px}#sinav .row button{font-size:20px;padding:14px 26px}#sinav .dog{background:var(--ink);color:var(--sheet);opacity:1}#sinav .yan{text-decoration:line-through;opacity:.6}
+
+/* sonuç */
+.son{padding-block:36px 48px}
+#dalga{display:block;width:100%;height:96px;background:var(--soft);border-radius:14px}
+#dalga rect{fill:var(--red)}#dalga .d{fill:var(--pink)}
+.olcu{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:26px 32px;margin-block:26px}
+.olcu strong{display:block;font-size:44px;line-height:1.05;font-weight:800;font-variant-numeric:tabular-nums}
+.olcu strong small{font-size:16px;font-weight:500}
+.olcu p{margin:6px 0 0;font-size:15px}
+.bar{position:relative;height:10px;border-radius:9px;background:var(--soft);margin-top:10px}
+.bar u{position:absolute;inset-block:0;background:var(--pink);border-radius:9px}
+.bar b{position:absolute;top:-4px;width:4px;height:18px;margin-left:-2px;border-radius:2px;background:var(--red)}
+audio{width:100%;margin-top:12px}video{display:block;width:min(100%,360px);max-height:60vh;margin-top:12px;border-radius:14px;background:#000}
+#koc{white-space:pre-wrap;background:var(--soft);border-radius:18px;padding:20px 22px;margin-top:14px;max-width:80ch}
+
+/* program */
+.gun{display:grid;grid-template-columns:4fr 4fr 9fr 5fr;gap:4px;margin:22px 0 8px}
+.gun div{background:var(--sheet);padding:14px;border-radius:12px;line-height:1.3;font-size:15px}
+.gun div:nth-child(3){background:var(--red);color:var(--onred)}
+.gun strong{display:block;font-size:26px;line-height:1.1}
+.band{padding-block:clamp(32px,5vw,60px)}.band.p{background:var(--pink)}.band.s{background:var(--soft)}
+ol.tek{margin:0;padding-inline-start:1.3em}ol.tek li{margin-bottom:9px;padding-inline-start:4px}
+.ex{list-style:none;margin:0;padding:0}
+.ex li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.ex input{width:24px;height:24px;margin:10px;accent-color:var(--red)}
+.ex strong{display:block;line-height:1.3}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-block:4px 14px}.chips button{flex:none}
+
+/* sözlük */
+.soz{list-style:none;padding:0;margin:18px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:0 40px}
+.soz li{border-top:1px solid var(--line);padding:14px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px}
+.soz strong{font-size:22px;line-height:1.25}.soz s{color:var(--dim)}
+.soz p{margin:0;font-size:15px;grid-column:1}.soz button{grid-area:1/2/3/3;align-self:center;padding:8px 14px}
+
+/* gelişim */
+.big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.big strong{display:block;font-size:clamp(38px,8vw,76px);line-height:1;font-weight:800}
+.graf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:32px}
+.graf svg{display:block;width:100%;height:150px}
+.graf text{fill:var(--dim);font-size:13px}.graf path{fill:none;stroke:var(--red);stroke-width:3}.graf circle{fill:var(--red)}
+.modb{display:grid;grid-template-columns:minmax(0,14em) minmax(0,1fr) 3.4em;gap:10px 14px;align-items:center}
+.modb div{height:14px;border-radius:9px;background:var(--pink);overflow:hidden}.modb i{display:block;height:100%;background:var(--red)}
+.kay{list-style:none;padding:0;margin:0}.kay li{border-top:1px solid var(--line);padding:10px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center}
+@media(max-width:820px){.bug,.odak{grid-template-columns:minmax(0,1fr)}.bug svg{max-height:170px;grid-row:1}.yol li{grid-template-columns:36px minmax(0,1fr) auto}.yol .no{font-size:26px}.yol .sn{grid-area:2/2}.yol button{grid-area:1/3/3/4}.duo{grid-template-columns:minmax(0,1fr)}.stage .duo{grid-template:"m" auto "s" auto "t" auto/minmax(0,1fr)}.mouth svg{max-height:150px}#ipucu{min-height:0}.gun{grid-template-columns:1fr 1fr}.modb{grid-template-columns:minmax(0,1fr) 3.4em}.modb div{grid-column:1/-1;grid-row:auto;order:0}.modb span{align-self:end}.modb .n{text-align:end}.modb div{margin-bottom:8px}}
+@media(max-width:480px){nav{justify-content:space-between}nav{gap:0}nav a{padding-inline:5px;font-size:14px}.sheet .row:not(.alt) button{flex:1 1 44%;padding-inline:10px}.big strong{font-size:40px}.big{gap:12px;font-size:14px}}
+a{color:inherit;text-underline-offset:3px}
+</style></head><body>
+<header><h1>Diksiyon stüdyosu</h1><nav aria-label="Bölümler"><a href="#bugun">Bugün</a><a href="#konus">Konuş</a><a href="#studyo">Stüdyo</a><a href="#program">Program</a><a href="#soyleyis">Söyleyiş</a><a href="#gelisim">Gelişim</a></nav></header>
+
+<main id="v-bugun">
+<section class="stage"><div class="in bug"><div><h2 id="bBas"></h2><p id="bAlt"></p><div class="row"><button class="main dev" id="bBasla"></button></div></div><svg id="hero" viewBox="0 0 400 270" aria-hidden="true"></svg></div></section>
+<section class="band"><div class="in"><ol class="yol" id="yol"></ol></div></section>
+<section class="band s"><div class="in odak" id="odak"></div></section>
+</main>
+
+<main id="v-konus" hidden>
+<section class="stage"><div class="in kon">
+ <p id="kNo"></p><h2 id="kSoru"></h2>
+ <svg id="kAg" viewBox="50 0 300 262" aria-hidden="true"></svg>
+ <button id="kBtn" class="main"><i id="kHal"></i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5V22"/></svg><span id="kYaz">Konuşmaya başla</span></button>
+ <p id="kDur" role="status"></p>
+ <div class="row"><button id="kGec" hidden>Başka soru</button><button id="kSon" hidden>Konuşmayı bitir</button><button id="kKop" hidden>Bağlantıyı kopyala</button></div>
+</div></section>
+<section class="band" id="kSonuc" hidden><div class="in"><h2>Konuşmanın özeti</h2><div class="olcu" id="kOlc"></div><p id="kNot"></p><ol class="cev" id="kCev"></ol><p><small>Karşılıklar sesinin ölçümüne göre seçilir; ne söylediğin anlaşılmaz ve hiçbir yere gönderilmez. Kayıtlar sayfayı kapatınca silinir. Sorular yapay sesle, ElevenLabs ile üretildi.</small></p></div></section>
+</main>
+
+<main id="v-studyo" hidden>
+<section class="stage"><div class="in duo">
+ <div class="mouth">
+  <svg viewBox="0 0 400 270" role="img" aria-label="Seçili sesin ağız biçimi">
+   <defs><clipPath id="agizK"><path id="icK"/></clipPath><linearGradient id="dudG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b30d2a"/><stop offset="1" stop-color="#ea2f47"/></linearGradient></defs>
+   <path id="golge" fill="#2b0813" opacity=".13"/><path id="dis" fill="url(#dudG)"/><path id="ic" fill="#3b0512"/>
+   <g clip-path="url(#agizK)"><ellipse id="dil" fill="#f0708a"/><path id="dilc" fill="none" stroke="#c94864" stroke-width="4" stroke-linecap="round"/><path id="ust" fill="#fff"/><path id="alt" fill="#ffe9e6"/><path id="disc" stroke="#e9c9cb" stroke-width="1.5" fill="none"/></g>
+   <path id="isik" fill="none" stroke="#ffb3bd" stroke-width="7" stroke-linecap="round" opacity=".85"/>
+  </svg>
+  <div class="vow" id="vow"></div>
+  <p id="ipucu"></p>
+ </div>
+ <div class="teknik" id="teknik"></div>
+ <div class="sheet">
+  <div id="ders" hidden><div><span id="dAd"></span><span id="dNo"></span></div><div class="adm" id="dCub"></div></div>
+  <label for="sec">Egzersiz</label>
+  <select id="sec"></select>
+  <div id="ownbox" hidden style="margin-top:14px"><label for="own">Metnini yapıştır. Kısa durağa /, nefese //, vurguya *kelime* yaz.</label><textarea id="own" maxlength="4000"></textarea></div>
+  <div id="metin"></div>
+  <div class="nefes" id="nefes" hidden><div class="top" id="top"></div><div><span id="nAd">Hazır</span><strong id="nSay"></strong><span id="nTur"></span></div></div>
+  <div class="isn" id="isn" hidden><div class="adm" id="iCub"></div><h3 id="iAd"></h3><p id="iNe"></p><strong id="iSn"></strong></div>
+  <p id="not"></p>
+  <div id="sira" hidden><span role="status"></span><small></small><button id="sDur">Durdur</button></div>
+  <div class="ses" id="sesSec" hidden><span class="iki" role="group" aria-label="Örnek ses"><button data-v="k">Kadın sesi</button><button data-v="e">Erkek sesi</button></span></div>
+  <div class="row">
+   <button id="bDin" hidden>Örnek dinle</button><button id="bGol" hidden>Gölgele</button><button class="main" id="bKay">Kaydı başlat</button><label class="btn main" id="bKam" for="kam" hidden>Kamerayla kaydet</label><input type="file" id="kam" accept="video/*" capture="user"><button class="main" id="bNef" hidden>Sayacı başlat</button><button class="main" id="bIsn" hidden>Isınmayı başlat</button><button id="bGec" hidden>Bu adımı geç</button><button id="bKon" hidden>Yeni konu</button>
+  </div>
+  <div class="row alt">
+   <button id="bTem">Sessiz tempo</button><button id="bSon">Sonraki egzersiz</button>
+   <label class="btn" id="bYuk" for="dosya">Ses dosyası yükle</label><input type="file" id="dosya" accept="audio/*,video/mp4,video/webm,.m4a,.mp3,.wav,.aac,.ogg,.opus,.webm,.mp4,.mov">
+   <button id="bTan" hidden>Kelime tanımayı aç</button><button id="bNas" hidden>Kayıt nasıl yapılır?</button>
+  </div>
+  <div class="tempo" id="tempo"><label for="hiz">Okuma hızı</label><input type="range" id="hiz" min="50" max="200" step="5"><output id="hizO" for="hiz"></output></div>
+  <div id="seviye" hidden><i></i></div>
+  <p id="durum" role="status"></p>
+  <div id="yardim" hidden><h3>Mikrofon açılmıyorsa</h3><ol>
+   <li><strong>İzin ver.</strong> Telefonunun ayarlarında bu uygulamanın izinlerini aç, mikrofona izin ver ve yeniden dene.</li>
+   <li><strong>Ses dosyası yükle.</strong> Telefonunun ses kaydedicisiyle kaydet, sonra “Ses dosyası yükle”den seç.</li>
+   <li><strong>Kayıtsız çalış.</strong> “Gölgele”ye bas: örneği dinle, cümleyi ardından sen söyle.</li></ol><button id="bKop" hidden></button><span id="kopO"></span><button id="bTamam">Kayıtsız tamamladım</button></div>
+  <div id="nasil" hidden><p id="nSoru"></p><div class="row" id="nDug"></div></div>
+  <p id="kaynak" hidden style="margin:16px 0 0"><small>Örnek sesler yapaydır, ElevenLabs ile üretildi.</small></p>
+ </div>
+</div></section>
+<section class="son"><div class="in">
+ <div id="bos"><h2>Kaydını al, ölçümünü burada gör</h2>
+  <p>Hız, duraklar, tonlama aralığı ve cümle sonlarındaki ses düşüşü doğrudan kaydından hesaplanır. “Kelime tanımayı aç” düğmesi görünüyorsa ona basıp izin ver; anlaşılmayan kelimeler metinde altı dalgalı çizilir.</p>
+  <p class="dim">Ses kaydın saklanmaz ve hiçbir yere gönderilmez; yalnız ölçüm sonuçları bu cihazda tutulur.</p></div>
+ <div id="sonuc" hidden><h2 id="sBas"></h2><svg id="dalga" viewBox="0 0 240 100" preserveAspectRatio="none" role="img" aria-label="Kaydın ses düzeyi; açık renkli bölümler duraklar"></svg><audio id="ses" controls></audio><video id="vid" controls playsinline hidden></video><div class="olcu" id="olcu"></div>
+  <div id="ezgi" hidden><h3>Ezgini örnekle karşılaştır</h3><p id="ezN"></p><div class="chips" id="ezC"></div><div id="ezg"></div><div class="lej"><span><i></i>Örnek</span><span><i></i>Sen</span></div><button id="bAB">Önce örnek, sonra ben</button></div>
+  <p id="duyulan" class="dim"></p>
+  <button id="bKoc" hidden>Koç değerlendirmesi al</button><div id="koc" hidden></div>
+  <p style="margin-top:16px"><small>Hedef aralıklar bu programın çalışma kılavuzudur, resmî bir standart değildir. Konuşma tanıma bazı hataları kendiliğinden düzeltir; yüzde yüz, kusursuz telaffuz demek değildir.</small></p></div>
+</div></section>
+</main>
+
+<main id="v-program" hidden>
+<section class="band p"><div class="in"><h2>Sekiz hafta, haftada altı gün, günde yirmi dakika</h2>
+ <p>“Bugün” sayfası her günün dersini senin için hazırlar: her gün bir yeni egzersiz, zorlandıkların ertesi gün, kolay gelenler bir hafta sonra yeniden. İlk gün başlangıç ölçümünü kaydet; sekizinci haftanın sonunda aynı metni yeniden oku.</p>
+ <div class="gun"><div><strong>3 dk</strong>Çene, dudak, dil ısınması</div><div><strong>3 dk</strong>Nefes sayacı</div><div><strong>10 dk</strong>Bir yeni, iki tekrar: dinle, gölgele, kaydet</div><div><strong>4 dk</strong>Dolgusuz serbest konuşma</div></div>
+ <p><small>Ağrı, yanma ya da baş dönmesi olursa bırak. Üç haftadan uzun süren ses kısıklığında kulak burun boğaz hekimine görün. Bir sesi hiç çıkaramıyorsan ya da kekemelik varsa dil ve konuşma terapisti doğru adrestir.</small></p>
+ <div class="chips" id="chips" style="margin-top:18px"></div></div></section>
+<div id="mods"></div>
+<section class="band p"><div class="in"><h2>Bu program neye dayanıyor?</h2>
+<p>Nefes merdiveni, durak kuralları, “şimdi” ve “evet” alıştırmaları, kalemle okuma ve sahne hazırlığı Millî Eğitim Bakanlığı’nın <em>Diksiyon 1</em> ve <em>Diksiyon 2</em> modüllerinden (2011) uyarlandı.</p>
+<p>“Spiker dili” egzersizi, Türk Dil Kurumu’nun 2025 çalıştayında spikerlerin en sık gördüğü yutmalardan yola çıkar: <a href="https://tdk.gov.tr/wp-content/uploads/2025/05/Sener-Mete-_-Gundem-_-2.-Konusma-Dili-Olarak-Turkce-Calistayi-15-Nisan-2025-Tarihinde.-_4.pdf" target="_blank" rel="noopener">çalıştay raporu</a>.</p>
+<p>Pipet ve dudak titretme, ses terapisinde incelenen yöntemlerdir: <a href="https://dergipark.org.tr/tr/pub/balkansbd/article/1774502" target="_blank" rel="noopener">2025 derlemesi</a>. Gölgelemenin akıcılık ve ezgiye katkısını 44 çalışma üzerinden inceleyen tez: <a href="https://ora.ox.ac.uk/objects/uuid:3104cae1-3a6b-400a-b173-de44384238d2" target="_blank" rel="noopener">Oxford Üniversitesi</a>.</p></div></section>
+</main>
+
+<main id="v-soyleyis" hidden><section class="band"><div class="in"><h2>Söyleyiş sözlüğü</h2><p>İki nokta (:) önceki ünlünün uzun okunduğunu, büyük harfli hece vurguyu gösterir.</p>
+ <div id="sinav"></div><label for="ara">Kelime ara</label><input type="search" id="ara" placeholder="örneğin: hâlâ, laboratuvar" style="max-width:480px;display:block;margin:4px 0 12px"><div class="chips" id="turler"></div><ul class="soz" id="soz"></ul><p id="sozY" hidden>Bu listede yok. Kesin söyleyiş için TDK Güncel Türkçe Sözlük’teki ses kaydına bak.</p><p style="margin-top:20px"><small>Örnek cümlelerin sesi yapaydır, ElevenLabs ile üretildi.</small></p></div></section></main>
+
+<main id="v-gelisim" hidden>
+<section class="band p"><div class="in"><h2 id="gBas"></h2><div class="big" id="gBig"></div></div></section>
+<section class="band"><div class="in"><div class="graf" id="graf"></div></div></section>
+<section class="band s"><div class="in"><h3>Haftalara göre tamamlanan egzersizler</h3><div class="modb" id="modb"></div></div></section>
+<section class="band"><div class="in"><h3>Son kayıtlar</h3><ul class="kay" id="kay"></ul><p class="dim" id="saklama"></p></div></section>
+</main>
+<script src="veri.js"></script><script src="sesveri.js"></script><script src="olcum.js"></script><script src="esitle.js"></script><script src="uygulama.js"></script>
+</body></html>
