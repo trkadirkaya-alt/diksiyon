@@ -374,7 +374,7 @@ async function isle(blob,duy){
   $('sBas').textContent=E.ad+': '+S1(m.sure)+' saniye';$('olcu').innerHTML=olculer(v,onc?.v,m).join('');
   $('duyulan').textContent=yarim?(v.hiz?'Metnin yalnız okuduğun bölümü ölçüldü.':'Metnin tamamı okunmamış görünüyor; hız ve durak planı hesaplanmadı.')+(duy?' Tanınan metin: '+duy:''):duy?'Tanınan metin: '+duy:E.tip==='oku'&&E.algi!==false?'Bu kayıtta kelime tanıma kullanılmadı. Dinlerken takıldığın kelimeleri kendin not et.':'';
   const uy=yarim?'Kayıt metinle eşleşmedi. Ya eksik okundu ya da çok hızlı geçildi. Metni baştan sona, ağır ağır yeniden oku.':E.tip==='ses'?'':tm<25?GUR:tm<31?'Arkada ses var; duraklar eksik ölçülmüş olabilir. Daha sessiz bir yerde kaydedersen sonuç kesinleşir.':uymadi?'Kaydın örnekle tam eşleşmedi, hataların metindeki yerini gösteremiyorum. Metni baştan sona, telefona yakın oku.':'',W2=P.filter(p=>p.k).map(p=>p.w);
-  hD=E.tip==='oku'&&!yarim&&W2.length?{no:++hNo,x,sr:b.sampleRate,W:W2,id:E.id,L,v,k:rk,onc,uy,tm,sure:m.sure,R:null,H:[]}:null;
+  hD=E.tip==='oku'&&E.algi!==false&&!yarim&&W2.length?{no:++hNo,x,sr:b.sampleRate,W:W2,id:E.id,L,v,k:rk,onc,uy,tm,sure:m.sure,R:null,H:[]}:null;
   $('karne').innerHTML=karneHtml(L,v.pu,harfOto()&&onc?.v?.p_harf!=null?'Harflerin de inceleniyor, puan birazdan kesinleşir.':onc?.v?.pu,uy);yerCiz(Y);kulakCiz(du);harfCiz();if(harfOto())harfBak();$('ayr').open=false;
   $('ezgi').hidden=true;$('koc').hidden=true;$('bos').hidden=true;$('sonuc').hidden=false;$('durum').textContent='Ölçüm hazır, aşağıda.';if(ez)ezgiYaz();
   $('sonuc').scrollIntoView({behavior:sakin?'auto':'smooth',block:'start'});
@@ -480,27 +480,30 @@ function harfCiz(){
   if(ayar.harf==='ac')hYaz(hD.sure>75?'Bu kayıt uzun, denetim biraz sürer.':'Birazdan başlıyor.',null,hD.sure>75?'Harflerimi denetle':'');
   else hYaz(ayar.harf==='cok'?'Denetim iki kez yarıda kesildi; telefonunun belleği yetmemiş olabilir. Öteki uygulamaları kapatıp yeniden deneyebilirsin.':'Hangi harfi yanlış söylediğini bulur. İlk açılışta bir kez yaklaşık 80 MB iner, Wi-Fi’de aç. Sonra internetsiz de çalışır, sesin telefonundan çıkmaz.',null,'Harf denetimini aç');
 }
-$('hAc').onclick=()=>{if(!hD)return;ayar.harf='ac';ayar.hCok=0;yerel();harfBak()};
-function harfBak(){
+$('hAc').onclick=()=>{if(!hD)return;ayar.harf='ac';ayar.hCok=0;yerel();harfBak(true)};
+function harfBak(onay){ // onay: indirmeye izin var. Dosyalar silinmişse kendiliğinden 80 MB indirme, sor
   clearTimeout(hBos);
   const q=hD,son_=t=>{clearInterval(hAn);clearTimeout(hBos);hBos=setTimeout(()=>{hIs?.terminate();hIs=null},45000); // boştayken belleği geri ver
-    if(ayar.hDen){delete ayar.hDen;yerel()}if(t&&hD===q)hYaz(t,null,'Yeniden dene')};
+    if(ayar.hDen){delete ayar.hDen;yerel()}if(t&&hD===q){hYaz(t,null,'Yeniden dene');harfsiz(q)}};
   if(!hIs){try{hIs=new Worker('harf/isci.js',{type:'module'})}catch{son_('Bu tarayıcı harf denetimini çalıştıramıyor. iPhone’da iOS 16.4 ya da üstü gerekir.');return}
     hIs.onerror=()=>{hIs=null;hBek?.({t:'hata',m:'isci'})};hIs.onmessage=e=>hBek?.(e.data)}
-  hYaz('Hazırlanıyor.',0);let t0=0;
+  hYaz('Hazırlanıyor.',0);let t0=0;const is={ne:'bak',no:q.no,x:q.x,sr:q.sr,kelime:q.W,id:q.id,kat:q.tm<25?2.5:q.tm<31?1.5:1};
   hBek=d=>{
     if(d.no!=null&&d.no!==q.no)return;
+    if(d.t==='var'){if(d.v){ayar.hVar=1;hIs?.postMessage(is)}else{delete ayar.hVar;if(onay)hIs?.postMessage(is);else{son_();if(hD===q)hYaz('Harf denetiminin dosyaları telefonunda kalmamış ya da yenilenmiş. Bir kez yaklaşık 80 MB iner, Wi-Fi’de aç.',null,'İndir ve denetle');harfsiz(q)}}return}
     if(d.t==='yuzde'){if(hD===q)hYaz(ayar.hVar?'Hazırlanıyor.':`İniyor: %${d.v}. Bu yalnız bir kez olur.`,d.v)}
     else if(d.t==='kur'){ayar.hVar=1;ayar.hDen=1;yerel();if(hD===q)hYaz('Hazırlanıyor.',100)}
     else if(d.t==='bak'){if(!t0){t0=performance.now();if(!ayar.hDen){ayar.hDen=1;yerel()}const top=q.sure*(ayar.hHz||1)*1000+800;clearInterval(hAn);const ad=()=>{if(hD===q)hYaz('Harflerini tek tek dinliyorum.',Math.min(96,(performance.now()-t0)/top*100))};ad();hAn=setInterval(ad,300)}}
     else if(d.t==='sonuc'){ayar.hHz=(performance.now()-t0)/1000/q.sure;ayar.hCok=0;son_();yerel();if(d.R)harfBit(q,d.R);else son_('Bu kayıtta harfleri seçemedim. Telefona biraz daha yakın kaydet.')}
     else if(d.t==='hata')son_(/^indir|eksik|boyut|fetch|network|load/i.test(d.m)?'İndirme yarıda kaldı. İnternetini denetle, yeniden dene; inen bölümler saklandı.':'Harf denetimi bu kez çalışmadı. Öteki uygulamaları kapatıp yeniden dene.');
   };
-  hIs.postMessage({ne:'bak',no:q.no,x:q.x,sr:q.sr,kelime:q.W,id:q.id,kat:q.tm<25?2.5:q.tm<31?1.5:1});
+  hIs.postMessage({ne:'var',no:q.no});
 }
+// denetim sonuç vermediyse karne “birazdan kesinleşir”de takılı kalmasın
+function harfsiz(q){if(hD===q&&E.id===q.id&&q.onc?.v?.p_harf!=null)$('karne').innerHTML=karneHtml(q.L,q.v.pu,'Bu kez harfler ölçülmedi, geçen seferle kıyaslanmaz.',q.uy)}
 function harfBit(q,R){
   q.R=R;const n=q.W.length,kot=R.filter(r=>r.h||r.yok).length;
-  if(kot>Math.max(4,n*.4)){if(hD===q)hYaz('Kaydın metinle uyuşmuyor, harfleri denetleyemedim. Metni baştan sona, atlamadan oku.');return}
+  if(kot>Math.max(4,n*.4)){if(hD===q)hYaz('Kaydın metinle uyuşmuyor, harfleri denetleyemedim. Metni baştan sona, atlamadan oku.');harfsiz(q);return}
   q.H=R.map((r,i)=>({...r,i,w:q.W[i]})).filter(r=>r.h&&r.f?.length).sort((a,b)=>b.pay-a.pay);harfSon(q);
 }
 function harfSon(q){ // puanı ve listeyi H'ye göre yeniden kurar
@@ -559,8 +562,9 @@ Türkçe, "sen" diye, düz metinle yaz; Markdown, yıldız, emoji kullanma. En �
 
 /* ---- program ---- */
 $('chips').innerHTML=MOD.map(m=>`<button data-m="${m.id}">${m.ad}</button>`).join('');
-$('chips').onclick=e=>{const b=e.target.closest('button');if(b)$('s-'+b.dataset.m).scrollIntoView({behavior:sakin?'auto':'smooth'})};
-$('mods').innerHTML=MOD.map((m,i)=>`<section class="band ${i%2?'s':''}" id="s-${m.id}"><div class="in"><h2>${i?i+'. hafta: ':''}${m.ad}</h2><p style="font-size:19px">${m.hedef}</p><div class="duo" style="margin-top:20px"><div><h3>Teknik</h3><ol class="tek">${m.tek.map(t=>`<li>${t}</li>`).join('')}</ol></div><div><h3>Egzersizler</h3><ul class="ex">${m.ex.map(e=>`<li><input type="checkbox" id="c-${e.id}" data-e="${e.id}" aria-label="${e.ad} tamamlandı"><label for="c-${e.id}"><strong>${e.ad}</strong><small>${{oku:'Sesli okuma, '+e.hiz?.join('–')+' kelime/dk',nefes:'Nefes sayacı',isinma:'Yönlendirmeli ısınma, '+Math.round((e.adim||[]).reduce((a,x)=>a+x[2],0)/60)+' dakika',ses:'Ses ölçümü, hedef '+e.hedef+' sn',serbest:'Serbest konuşma, 1 dakika'}[e.tip]}</small></label><button data-ac="${e.id}">Çalış</button></li>`).join('')}</ul><h3 style="margin-top:22px">${i?'Haftayı bitirme ölçütü':'Ne kadar?'}</h3><p>${m.olcut}</p></div></div></div></section>`).join('');
+$('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;const s=$('s-'+b.dataset.m);s.querySelector('details').open=true;s.scrollIntoView({behavior:sakin?'auto':'smooth'})};
+$('mods').innerHTML=MOD.map((m,i)=>`<section class="band ${i%2?'s':''}" id="s-${m.id}"><div class="in"><details><summary><h2>${i?i+'. hafta: ':''}${m.ad}</h2><p style="font-size:19px">${m.hedef}</p></summary><div class="duo" style="margin-top:20px"><div><h3>Teknik</h3><ol class="tek">${m.tek.map(t=>`<li>${t}</li>`).join('')}</ol></div><div><h3>Egzersizler</h3><ul class="ex">${m.ex.map(e=>`<li><input type="checkbox" id="c-${e.id}" data-e="${e.id}" aria-label="${e.ad} tamamlandı"><label for="c-${e.id}"><strong>${e.ad}</strong><small>${{oku:'Sesli okuma, '+e.hiz?.join('–')+' kelime/dk',nefes:'Nefes sayacı',isinma:'Yönlendirmeli ısınma, '+Math.round((e.adim||[]).reduce((a,x)=>a+x[2],0)/60)+' dakika',ses:'Ses ölçümü, hedef '+e.hedef+' sn',serbest:'Serbest konuşma, 1 dakika'}[e.tip]}</small></label><button data-ac="${e.id}">Çalış</button></li>`).join('')}</ul><h3 style="margin-top:22px">${i?'Haftayı bitirme ölçütü':'Ne kadar?'}</h3><p>${m.olcut}</p></div></div></details></div></section>`).join('');
+const haftaAc=()=>{const m=EX[SIRA.find(i=>!bitti(i))||'m8d'].mod;if(!$('mods').querySelector('[open]'))$('s-'+m.id).querySelector('details').open=true};
 $('mods').onclick=e=>{const b=e.target.closest('[data-ac]');if(b){sec(b.dataset.ac);location.hash='studyo';scrollTo(0,0)}};
 $('mods').onchange=e=>{if(e.target.dataset.e)yaz('ex-'+e.target.dataset.e,{...D['ex-'+e.target.dataset.e],ok:e.target.checked})};
 
@@ -659,17 +663,17 @@ function ilerleme(){
     return`<li><span><strong>${esc(r.k.startsWith('kon-')?'Konuşma':EX[r.ex]?.ad||'Egzersiz')}</strong> <small>${new Date(r.at).toLocaleString('tr',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}</small><br>${esc(p.join(', '))}</span><button data-sil="${esc(r.k)}">Sil</button></li>`}).join('')||'<li>Henüz kayıt yok. “Konuş” sayfasında ilk konuşmanı yap ya da “Bugün” sayfasındaki ilk derse başla.</li>';
   $('saklama').textContent=uzak?'Sonuçların hesabında, yalnız sana açık biçimde saklanır.':'Sonuçların yalnız bu cihazda duruyor.';
   const g=(ad,k,birim,b,R=kayitlar())=>{const V=R.filter(r=>r.v?.[k]!=null).slice(-30).map(r=>r.v[k]),w=Math.max(260,$('graf').clientWidth/($('graf').clientWidth>980?3:$('graf').clientWidth>640?2:1)-34),h=150;
-    if(!V.length)return`<div><h3>${ad}</h3><svg viewBox="0 0 ${w} ${h}"><line x1="0" x2="${w}" y1="${h-24}" y2="${h-24}" stroke="var(--line)"/><text x="0" y="${h-34}">İlk kayıttan sonra dolacak</text></svg></div>`;
+    if(!V.length)return'';
     const lo=Math.min(...V),hi=Math.max(...V),X=i=>V.length<2?w/2:8+i*(w-60)/(V.length-1),Y=v=>hi===lo?70:112-(v-lo)/(hi-lo)*84,s=V.at(-1);
     return`<div><h3>${ad}</h3><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${ad}, son değer ${S1(s,b)} ${birim}"><path d="M${V.map((v,i)=>X(i)+' '+Y(v)).join('L')}"/>${V.map((v,i)=>`<circle cx="${X(i)}" cy="${Y(v)}" r="${i===V.length-1?6:3.5}"/>`).join('')}<text x="${Math.min(w-4,X(V.length-1)+44)}" y="${Y(s)-12}" text-anchor="end" style="fill:var(--ink);font-weight:700;font-size:16px">${S1(s,b)}</text><text x="0" y="${h-6}">${V.length<2?'İkinci kayıttan sonra çizgiye dönüşür':`En düşük ${S1(lo,b)}, en yüksek ${S1(hi,b)} ${birim}`}</text></svg></div>`};
-  $('graf').innerHTML=g('Kayıt puanı','pu','puan',0)+g('Konuşmada cevap uzunluğu','ort','saniye',0,N.map(r=>({...r,v:{ort:r.v?.n?r.v.sure/r.v.n:null}})))+g('Hız','hiz','kelime/dk',0)+g('Anlaşılan kelime, %','anl','',0)+g('Tonlama aralığı','ton','yarım ses',1);
+  $('graf').innerHTML=(g('Kayıt puanı','pu','puan',0)+g('Harfler','p_harf','puan',0)+g('Konuşmada cevap uzunluğu','ort','saniye',0,N.map(r=>({...r,v:{ort:r.v?.n?r.v.sure/r.v.n:null}})))+g('Hız','hiz','kelime/dk',0)+g('Anlaşılan kelime, %','anl','',0)+g('Tonlama aralığı','ton','yarım ses',1))||'<p>Puanın, hızın ve tonlaman ilk kaydından sonra burada çizgi olarak görünecek.</p>';
 }
 $('kay').onclick=e=>{const b=e.target.closest('[data-sil]');if(!b)return;if(b.dataset.emin){yaz(b.dataset.sil,{sil:true})}else{b.dataset.emin=1;b.textContent='Emin misin? Sil'}};
 
 /* ---- konuş: uygulama sorar, kişi anlatır, susunca sıradaki soruya geçilir ----
    Mikrofon her cevap için yeniden açılır, soru çalarken kapalıdır: iPhone, ses çalarken açık duran mikrofonu susturabiliyor.
    kn: {C cevaplar, st akış, ac, an, iv, rec, bitir, elle, izin}. Karşılıklar yalnız ses ölçümüne göre seçilir. */
-const SORU=5,SURUM='7',IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1);
+const SORU=5,SURUM='8',IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1);
 // WhatsApp, Instagram gibi uygulamaların iç tarayıcısı: mikrofon çoğunlukla kapalıdır
 const ICERDE=IOS&&!/Safari\//.test(navigator.userAgent)&&!navigator.standalone&&!self.claude;
 const kYaz=(s,d,b)=>{if(s!=null)$('kSoru').textContent=s;if(d!=null)$('kDur').textContent=d;if(b!=null)$('kYaz').textContent=b};
@@ -824,12 +828,13 @@ function konBitir(){
 /* ---- gezinme ve açılış ---- */
 const V=['bugun','konus','studyo','program','soyleyis','gelisim'];
 const ILK=()=>dersYarim()?'bugun':'konus';
-function yon(){const h=V.includes(location.hash.slice(1))?location.hash.slice(1):ILK();for(const v of V)$('v-'+v).hidden=v!==h;document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+h?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));on=h==='konus'?'k-':'';if(h!=='studyo')okuKapa();if(h!=='studyo'&&!kayit||kn)dur();if(h==='konus')konHazir();else ciz();if(h==='gelisim')ilerleme();if(h==='bugun')bugunCiz();if(h==='studyo'&&ornek())getir(dosyaAd()).catch(()=>{})}
+function yon(){const h=V.includes(location.hash.slice(1))?location.hash.slice(1):ILK();for(const v of V)$('v-'+v).hidden=v!==h;document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+h?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));on=h==='konus'?'k-':'';if(h!=='studyo')okuKapa();if(h!=='studyo'&&!kayit||kn)dur();if(h==='konus')konHazir();else ciz();if(h==='gelisim')ilerleme();if(h==='bugun')bugunCiz();if(h==='program')haftaAc();if(h==='studyo'&&ornek())getir(dosyaAd()).catch(()=>{})}
 // #studyo-m2c: doğrudan o egzersizi açar
 function derin(){const m=/^#studyo-(\w+)$/.exec(location.hash);if(!m)return;if(EX[m[1]])sec(m[1]);history.replaceState(null,'','#studyo')}
 addEventListener('hashchange',()=>{derin();yon();scrollTo(0,0)});
 const gr=new ResizeObserver(()=>{if(!$('v-gelisim').hidden&&gr.w!==innerWidth){gr.w=innerWidth;ilerleme()}});gr.observe(document.body);
 ciz();for(const[h,o]of[['hero','h-'],['kAg','k-']])$(h).innerHTML=document.querySelector('.mouth svg').innerHTML.replaceAll('id="','id="'+o).replaceAll('url(#','url(#'+o);
+$('harfN').hidden=!HRF;for(const i of['tanN','tanN2'])if($(i))$(i).hidden=!SR;
 unlu('a');sozCiz();sinavCiz();sesYaz();sec(ayar.cur);derin();yon();ilerleme();
 self.claude?.hot?.snapshot(()=>({cur:ayar.cur,own:$('own').value}));
 self.claude?.hot?.ready?.(d=>{if(d?.own!=null&&d.own!==$('own').value){$('own').value=d.own;yaz('metin',{t:d.own})}if(d?.cur&&d.cur!==ayar.cur)sec(d.cur)});
@@ -841,4 +846,9 @@ izinBak().catch(()=>{});sesHazirla().catch(()=>{});bagla().catch(()=>{});
 self.claude?.use?.('sample').then(s=>{sample=s;$('bKoc').hidden=!s}).catch(()=>{});
 }
 
-if('serviceWorker'in navigator&&!/androidplatform/.test(location.host))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker'in navigator&&!/androidplatform/.test(location.host)){
+  // güncelleme gelince yalnız dokunulmamış, yeni açılmış sayfa yenilenir; başlanmış ders kesilmez
+  let dok=false;for(const o of['pointerdown','keydown'])addEventListener(o,()=>dok=true,{once:true,capture:true});
+  navigator.serviceWorker.onmessage=e=>{if(e.data?.ne==='yeni'&&!dok&&performance.now()<8000)location.reload()};
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}

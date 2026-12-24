@@ -27,6 +27,7 @@ async function ac(){
 const hazir=()=>ot??=ac().catch(e=>{ot=null;throw e});
 onmessage=async({data:q})=>{
   try{
+    if(q.ne==='var'){const c=await caches.open(SAK).catch(()=>null);let v=!!c;for(const[ad]of DOSYA)v&&=!!await c.match(kok+ad);postMessage({t:'var',no:q.no,v:!!ot||v});return}
     const s=await hazir();if(q.ne!=='bak'){postMessage({t:'hazir'});return}
     const{y:x,ha}=sik(indir(q.x,q.sr)),B=bol(x),E=[];let T=0;
     for(const[i,[a,b]]of B.entries()){

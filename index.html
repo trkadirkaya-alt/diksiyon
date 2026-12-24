@@ -127,6 +127,7 @@ button.dev{font-size:20px;padding:15px 30px}
 #kuL,#kel,#hL{list-style:none;margin:0;padding:0}#hL:not(:empty){margin-top:12px}ul#hL li{column-gap:7px}ul#hL span{flex-basis:100%}#hL button{padding-inline:12px}#hL u{text-decoration-color:var(--red);text-decoration-thickness:3px;text-underline-offset:4px}#kuL li,#kel li,#hL li{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}#kuL span,#kel span,#hL span{flex:1 1 150px}#kuL small,#kel small,#hL small{display:block;color:var(--dim)}#kuL button[aria-pressed=true],#hL button[aria-pressed=true]{background:var(--ink);color:var(--sheet)}
 #harf{background:var(--soft);border-radius:22px;padding:18px 22px;margin-block:22px}#harf h3{margin:0 0 6px}#harf p{margin:0 0 12px}#harf p:last-of-type{margin-bottom:0}#harf p+button,#harf p+.hcub+button,#harf a{margin-top:12px}.s #harf{background:var(--sheet)}.hcub{height:10px;border-radius:9px;background:var(--sheet);overflow:hidden;margin-top:12px}.hcub i{display:block;height:100%;width:0;border-radius:9px;background:var(--red);transition:width .3s}
 #kaldi{margin-block:14px}#kaldi p{margin:0 0 12px;font-size:19px}
+#mods details>summary{cursor:pointer;list-style:none;display:grid;grid-template-columns:1fr auto;gap:0 16px;align-items:start}#mods summary::-webkit-details-marker{display:none}#mods summary h2,#mods summary p{grid-column:1;margin-bottom:0}#mods summary p{margin-top:8px}#mods summary::after{content:"+";grid-area:1/2;font-size:34px;line-height:1;font-weight:600;color:var(--red)}#mods details[open]>summary::after{content:"–"}
 #ayr{margin-top:22px}#ayr summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:44px}
 .olcu{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:26px 32px;margin-block:26px}
 .olcu strong{display:block;font-size:44px;line-height:1.05;font-weight:800;font-variant-numeric:tabular-nums}
@@ -211,7 +212,7 @@ a{color:inherit;text-underline-offset:3px}
   <div id="ownbox" hidden style="margin-top:14px"><label for="own">Metnini yapıştır. Kısa durağa /, nefese //, vurguya *kelime* yaz.</label><textarea id="own" maxlength="4000"></textarea></div>
   <div id="metin"></div>
   <div class="nefes" id="nefes" hidden><div class="top" id="top"></div><div><span id="nAd">Hazır</span><strong id="nSay"></strong><span id="nTur"></span></div></div>
-  <div id="kaldi" hidden><p id="kaY"></p><div class="row"><button class="main" data-k="dev">Kaldığın yerden sürdür</button><button data-k="bas">Baştan başla</button></div></div>
+  <div id="kaldi" hidden><p id="kaY"></p><div class="row"><button class="main" data-k="dev">Devam et</button><button data-k="bas">Baştan başla</button></div></div>
   <div class="isn" id="isn" hidden><div class="adm" id="iCub"></div><h3 id="iAd"></h3><p id="iNe"></p><strong id="iSn"></strong></div>
   <p id="not"></p>
   <div id="sira" hidden><span role="status"></span><small></small><button id="sDur">Durdur</button></div>
@@ -238,8 +239,8 @@ a{color:inherit;text-underline-offset:3px}
 <section class="son"><div class="in">
  <div id="okuma" role="dialog" aria-modal="true" aria-label="Kayıt sürüyor, metni oku" hidden><div id="oMet" tabindex="0"></div><div id="oAlt"><div id="oSev"><i></i></div><p id="oDur"></p><button class="main" id="oBit">Okudum, bitir</button></div></div>
  <div id="bos"><h2>Kaydını al, ölçümünü burada gör</h2>
-  <p>Hız, duraklar, tonlama aralığı ve cümle sonlarındaki ses düşüşü doğrudan kaydından hesaplanır. “Kelime tanımayı aç” düğmesi görünüyorsa ona basıp izin ver; anlaşılmayan kelimeler metinde altı dalgalı çizilir.</p>
-  <p class="dim">Ses kaydın saklanmaz, ölçüm telefonunda yapılır; yalnız sonuçlar bu cihazda tutulur. Kelime tanımayı açarsan sesini tarayıcının tanıma hizmeti yazıya döker.</p></div>
+  <p>Hız, duraklar, tonlama aralığı ve cümle sonlarındaki ses düşüşü doğrudan kaydından hesaplanır.<span id="harfN" hidden> Harf denetimini açarsan yanlış çıkan harfleri de tek tek gösterir.</span><span id="tanN2"> “Kelime tanımayı aç” düğmesi görünüyorsa ona basıp izin ver; anlaşılmayan kelimeler metinde altı dalgalı çizilir.</span></p>
+  <p class="dim">Ses kaydın saklanmaz, ölçüm telefonunda yapılır; yalnız sonuçlar bu cihazda tutulur.<span id="tanN"> Kelime tanımayı açarsan sesini tarayıcının tanıma hizmeti yazıya döker.</span></p></div>
  <div id="sonuc" hidden><h2 id="sBas"></h2>
   <div class="karne" id="karne"></div>
   <div id="harf" hidden><h3>Harf denetimi</h3><p id="hYaz" role="status"></p><div class="hcub" id="hCub" hidden><i></i></div><button id="hAc" class="main" hidden>Harf denetimini aç</button><a class="btn" id="hSite" target="_blank" rel="noopener" hidden>Sitede aç</a><ul id="hL"></ul></div>
