@@ -128,6 +128,7 @@ button.dev{font-size:20px;padding:15px 30px}
 #harf{background:var(--soft);border-radius:22px;padding:18px 22px;margin-block:22px}#harf h3{margin:0 0 6px}#harf p{margin:0 0 12px}#harf p:last-of-type{margin-bottom:0}#harf p+button,#harf p+.hcub+button,#harf a{margin-top:12px}.s #harf{background:var(--sheet)}.hcub{height:10px;border-radius:9px;background:var(--sheet);overflow:hidden;margin-top:12px}.hcub i{display:block;height:100%;width:0;border-radius:9px;background:var(--red);transition:width .3s}
 #kaldi{margin-block:14px}#kaldi p{margin:0 0 12px;font-size:19px}
 #mods details>summary{cursor:pointer;list-style:none;display:grid;grid-template-columns:1fr auto;gap:0 16px;align-items:start}#mods summary::-webkit-details-marker{display:none}#mods summary h2,#mods summary p{grid-column:1;margin-bottom:0}#mods summary p{margin-top:8px}#mods summary::after{content:"+";grid-area:1/2;font-size:34px;line-height:1;font-weight:600;color:var(--red)}#mods details[open]>summary::after{content:"–"}
+#kul{margin-top:16px;padding:16px;border-radius:16px;background:var(--pink)}#kul h3{margin:0 0 6px}#kul p{margin:0 0 12px}#kul .row{margin:0}#kul p.dim{margin:12px 0 0}
 #ayr{margin-top:22px}#ayr summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:44px}
 .olcu{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:26px 32px;margin-block:26px}
 .olcu strong{display:block;font-size:44px;line-height:1.05;font-weight:800;font-variant-numeric:tabular-nums}
@@ -210,6 +211,7 @@ a{color:inherit;text-underline-offset:3px}
   <label for="sec">Egzersiz</label>
   <select id="sec"></select>
   <div id="ownbox" hidden style="margin-top:14px"><label for="own">Metnini yapıştır. Kısa durağa /, nefese //, vurguya *kelime* yaz.</label><textarea id="own" maxlength="4000"></textarea></div>
+  <div id="kul" hidden></div>
   <div id="metin"></div>
   <div class="nefes" id="nefes" hidden><div class="top" id="top"></div><div><span id="nAd">Hazır</span><strong id="nSay"></strong><span id="nTur"></span></div></div>
   <div id="kaldi" hidden><p id="kaY"></p><div class="row"><button class="main" data-k="dev">Devam et</button><button data-k="bas">Baştan başla</button></div></div>

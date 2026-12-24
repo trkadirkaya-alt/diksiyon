@@ -57,7 +57,7 @@ const PUAN={
   harf:(kesin,olasi,W)=>kis(100-(kesin+olasi*.5)/W*400,10,kesin+olasi?95:100),
   dol:n=>kis(100-Math.max(0,n-2)*12,10,100),
 };
-const AGIR={harf:3,soz:3,dur:2,hiz:2,ton:1.5,son:1.5,uz:2,den:1.5,dol:1.5};
+const AGIR={uc:3,harf:3,soz:3,dur:2,hiz:2,ton:1.5,son:1.5,uz:2,den:1.5,dol:1.5};
 const toplam=L=>{let s=0,c=0;for(const x of L){s+=x.puan*AGIR[x.id];c+=AGIR[x.id]}return c?Math.round(s/c):null};
 const durum=p=>p>=85?'İyi':p>=60?'Az kaldı':'Çalış';
 // Türkçe heceleme: her hecede bir ünlü; iki ünlü arasındaki son ünsüz sonraki heceye geçer
@@ -105,7 +105,7 @@ function harfNe(f){
 // bozulan harf: çalışılacak egzersizi ve ipucunu seçer
 const harfi=f=>{const F=f.filter(q=>q.t!=='ek'),x=F.find(q=>!/[aeıioöuüâîû]/.test(q.h))||F[0];return x?x.t==='sira'?x.h[0]:x.h:''};
 const HEX=Object.fromEntries([
-  ['h','m4d','h’yi yutma; küçük bir nefes duyulsun.'],['r','m4a','r’de dil ucu diş etine bir kez değsin.'],['ğ','m4e','ğ’yi patlatma; önündeki ünlüyü hafif uzat.'],
+  ['h','m4j','h’yi yutma; küçük bir nefes duyulsun.'],['r','m4a','r’de dil ucu diş etine bir kez değsin.'],['ğ','m4e','ğ’yi patlatma; önündeki ünlüyü hafif uzat.'],
   ['s','m4b','s’de dudakların düz ve gergin, hava ince çıksın.'],['ş','m4b','ş’de dudaklarını öne uzat, hava geniş çıksın.'],['z','m4b','z’de boğazın titresin; titremezse s olur.'],['j','m4b','j’de dudakların önde, boğazın titresin.'],
   ['ç','m4c','ç’de dil ucu damağa bassın, kısa bir patlamayla ayrılsın.'],['c','m4c','c’de dil ucu damağa bassın, boğazın titresin.'],['p','m4c','p’de dudaklarını tam kapat, birden aç.'],['b','m4c','b’de dudaklarını tam kapat, boğazın titresin.'],
   ['t','m4c','t’de dil ucu üst dişlerinin arkasına vurup ayrılsın.'],['d','m4h','d’de dil ucu üst dişlerinin arkasına değsin, boğazın titresin.'],['l','m4h','l’de dil ucun üst dişlerinin arkasına dayansın.'],['n','m4h','n’de dil ucun üst damağa değsin, ses burnundan çıksın.'],
@@ -115,16 +115,29 @@ const HEX=Object.fromEntries([
   ['o','m3a','o’da dudaklarını yuvarla, çenen insin.'],['u','m3a','u’da dudaklarını iyice büzüp öne uzat.'],['ö','m3e','ö’de o der gibi dudağını yuvarla, dilini öne getir.'],['ü','m3e','ü’de u der gibi dudağını büz, dilini öne getir.']].map(([h,...a])=>[h,a]));
 const harfEx=h=>HEX[{î:'i',û:'u'}[h]||h]||['m4i','Heceleri tek tek duyur, hiçbirini yutma.'];
 // bir kelimedeki farka göre [egzersiz, ipucu]
-function harfIp(f){
+function harfIp(f,w){
+  if(w&&f.length===1&&f[0].t==='dus'&&f[0].h==='r'&&f[0].i===sade(w).length-1)return['m5f','Sondaki r’yi bırakma; dil ucu diş etine yaklaşsın, kısa bir hışırtıyla bitsin.'];
   if(f.filter(q=>q.t==='dus').length>1)return['m4i','Heceleri tek tek duyur, hiçbirini yutma.'];
   if(f.some(q=>q.t==='sira'))return['m5c','Harflerin sırasını koru: heceleri ayrı söyle, sonra birleştir.'];
   return harfi(f)?harfEx(harfi(f)):['m4i','Araya ses katma; harfleri doğrudan birbirine bağla.'];
 }
 // H: [{w, duy, f, k}] hatalı kelimeler, payı büyük olan önde; W: metindeki kelime sayısı
 function harfMadde(H,W){
-  const n=H.length,k=H.filter(h=>h.k).length,x=H[0],[ex,ip]=x?harfIp(x.f):['m4i',''];
+  const n=H.length,k=H.filter(h=>h.k).length,x=H[0],[ex,ip]=x?harfIp(x.f,x.w):['m4i',''];
   return{id:'harf',ad:'Harfler',puan:Math.round(PUAN.harf(k,n-k,W)),ne:n?`${n} kelimede harf hatası duydum: ${H.slice(0,3).map(h=>`“${temizK(h.w)}” yerine “${h.duy}”`).join(', ')}${n>3?' ve ötekiler':''}.`:'Harf hatası duymadım.',
     adim:n?[`Hece hece söyle: ${hecele(x.w)}. Sende ${harfNe(x.f)}.`,ip,'Kelimeyi üç kez, sonra cümlesini bir kez söyle.','Yeniden kaydet.']:[],ex};
 }
 const temizK=w=>w.replace(/^[^\p{L}]+|[^\p{L}]+$/gu,'');
-if(typeof module!=='undefined'){const o=require('./olcum.js');globalThis.hece??=o.hece;globalThis.kucuk??=s=>s.toLocaleLowerCase('tr');module.exports={temizlik,yerler,duzey,esikBul,bosluk,uclar,PUAN,toplam,durum,hecele,ipucu,maddeler,once,zorluk,harfMadde,harfNe,harfi,harfEx,harfIp}}
+/* Kelime sonundaki r ve h, ünlü bittikten sonra 2,5 kHz üstünde kısa bir hışırtı bırakır; yutulunca iz kalmaz.
+   a: kelimenin başı, c: bakılacak son yer (saniye). -> true duyuldu, false duyulmadı, null karar yok (durulmamış ya da gürültülü) */
+function sonIz(x,sr,a,c){
+  const N=Math.round(sr*.02),H=N>>1,C=new Float64Array(N),S=new Float64Array(N),A=[],o0=Math.max(0,Math.round(a*sr)),son=Math.min(x.length,Math.round(c*sr));
+  for(let i=0;i<N;i++){C[i]=Math.cos(2*Math.PI*i/N);S[i]=Math.sin(2*Math.PI*i/N)}
+  const guc=(o,p,q,ad)=>{let t=0;for(let k=p;k<=q;k+=ad){let u=0,v=0;for(let i=0,j=0;i<N;i++){const z=x[o+i]*(.5-.5*C[i]);u+=z*C[j];v+=z*S[j];j+=k;if(j>=N)j-=N}t+=u*u+v*v}return 10*Math.log10(t+1e-12)};
+  for(let o=o0;o+N<=son;o+=H)A.push(guc(o,2,20,1));if(A.length<20)return null;
+  const t=Math.max(...A);let s=A.length-1;while(s>0&&A[s]<=t-18)s--;if(A.length-1-s<10)return null;
+  const b=Math.max(0,s-6),U=[];for(let k=b;k<A.length;k++)U.push(guc(o0+k*H,50,Math.min(152,H-2),2));
+  const g=[...U].sort((p,q)=>p-q)[Math.floor(U.length*.1)];if(g>t-46)return null;
+  const ms=U.filter((u,i)=>u>t-45&&u>A[b+i]-8&&u>g+6).length*10;return ms>50?true:ms<=20?false:null;
+}
+if(typeof module!=='undefined'){const o=require('./olcum.js');globalThis.hece??=o.hece;globalThis.sade??=o.sade;globalThis.kucuk??=s=>s.toLocaleLowerCase('tr');module.exports={temizlik,yerler,duzey,esikBul,bosluk,uclar,PUAN,toplam,durum,hecele,ipucu,maddeler,once,zorluk,harfMadde,harfNe,harfi,harfEx,harfIp,sonIz}}

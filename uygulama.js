@@ -74,7 +74,7 @@ function metinCiz(durumlar){
   $('metin').innerHTML=o.join(' ');
 }
 function sec(id){
-  if(kayit)return;dur();E=EX[id]||EX.olc;ayar.cur=E.id;yerel();$('sec').value=E.id;
+  if(kayit)return;dur();E=EX[id]||EX.olc;kq=null;$('bGol').textContent=E.kul?'Dinle, tekrarla':'Gölgele';ayar.cur=E.id;yerel();$('sec').value=E.id;
   const own=E.id==='own',nef=E.tip==='nefes',oku=E.tip==='oku',is=E.tip==='isinma',mik=!nef&&!is,or=!!ornek();
   if(own)E.metin=$('own').value;
   P=oku?coz(E.metin||'Metnini yukarıdaki kutuya yaz; burada büyük harflerle görünecek.'):[];
@@ -86,11 +86,11 @@ function sec(id){
   $('teknik').hidden=!E.mod;if(E.mod)$('teknik').innerHTML=`<h3>${E.mod.ad}: teknik</h3><ol>${E.mod.tek.map(t=>`<li>${t}</li>`).join('')}</ol>`;
   $('durum').textContent='';$('sonuc').hidden=true;$('bos').hidden=!mik;
   if(E.tip==='ses'){unlu('');agiz(E.id==='m2a'?SEKIL._m:SEKIL._s)}else if(nef){unlu('');agiz(SEKIL._m)}else if(is){unlu('');isnCiz(0,E.adim[0][2])}
-  if(or&&location.hash==='#studyo')getir(dosyaAd()).catch(()=>{});dersCiz();kalCiz();
+  if(or&&location.hash==='#studyo'){getir(dosyaAd()).catch(()=>{});if(E.kul)getir(kulAd()).catch(()=>{})}dersCiz();kalCiz();kulCiz();
 }
 // yarım kalan adım: kaldığı yerden sürdür ya da baştan başla
 function kalCiz(){
-  const i=kalan(E.id)?.i||0,ne=!i?'':E.tip==='isinma'?E.adim[i]&&`${i+1}. harekette kalmıştın: ${E.adim[i][0]}.`:E.tip==='nefes'?i<E.tur&&`${i+1}. turda kalmıştın.`:E.tip==='oku'&&ornek()&&kalan(E.id).s===ayar.ses&&i<parcalar().length&&`Gölgelemede ${i+1}. bölümde kalmıştın.`;
+  const i=kalan(E.id)?.i||0,ne=!i?'':E.tip==='isinma'?E.adim[i]&&`${i+1}. harekette kalmıştın: ${E.adim[i][0]}.`:E.tip==='nefes'?i<E.tur&&`${i+1}. turda kalmıştın.`:E.tip==='oku'&&ornek()&&kalan(E.id).s===ayar.ses&&i<parcalar().length&&(E.kul?`Tekrarda ${i+1}. sıradaydın.`:`Gölgelemede ${i+1}. bölümde kalmıştın.`);
   $('kaldi').hidden=!ne;$('kaY').textContent=ne||'';$('bIsn').hidden=E.tip!=='isinma'||!!ne;$('bNef').hidden=E.tip!=='nefes'||!!ne;
 }
 const adimBas=i=>E.tip==='isinma'?isnBas(i):E.tip==='nefes'?nefBas(i):golBas(i);
@@ -107,7 +107,7 @@ function dur(){
   if(temT){clearTimeout(temT);temT=0;$('bTem').textContent='Sessiz tempo'}
   if(nefT){clearInterval(nefT);nefT=0;$('bNef').textContent='Sayacı başlat';$('top').style.transform='scale(.45)'}
   if(konusan){konusan=false;tts?.dur()}
-  cal++;SES.pause();$('sira').hidden=true;$('bDin').textContent='Örnek dinle';$('bGol').textContent='Gölgele';
+  cal++;SES.pause();$('sira').hidden=true;$('bDin').textContent='Örnek dinle';$('bGol').textContent=E.kul?'Dinle, tekrarla':'Gölgele';
   if(isn){clearInterval(isn.t);isn=null;$('bIsn').textContent='Isınmayı başlat';$('bGec').hidden=true}
   if(kn)konKapat();
   if(ab){ab.close().catch(()=>{});ab=null;$('bAB').textContent='Önce örnek, sonra ben'}
@@ -210,14 +210,37 @@ async function golBas(ilk){
       boya(k,'cumle');sira('Dinle',s);if(!await oynat(dosyaAd(),Math.max(0,a-.06),b+.05,oran(),izle))return;
       boya(k,'sen');sira('Şimdi sen söyle',s,true);await bekle(250);
       const r=oran()*.9,t0=performance.now();while(cal===no){const t=a+(performance.now()-t0)/1000*r;if(t>b+.1)break;izle(t);await bekle(40)}
-      if(cal!==no)return;await bekle(450);if(cal!==no)return;
+      if(cal!==no)return;await bekle(E.kul?1000:450);if(cal!==no)return;
     }
-    sp.forEach(s=>s.classList.remove('sen','cumle','on'));sira('Şimdi birlikte','Sesle aynı anda oku',true);await bekle(2200);if(cal!==no)return;
-    if(!await oynat(dosyaAd(),0,w.at(-1)[1]/100+.1,oran(),izle))return;
-    kalYaz(E.id,null);dur();tamam(E.id);$('durum').textContent=mikYok?'Gölgeleme bitti. İstersen bir tur daha at.':'Gölgeleme bitti. Şimdi kaydını al, ezgini örnekle karşılaştır.';
+    if(!E.kul){sp.forEach(s=>s.classList.remove('sen','cumle','on'));sira('Şimdi birlikte','Sesle aynı anda oku',true);await bekle(2200);if(cal!==no)return;
+    if(!await oynat(dosyaAd(),0,w.at(-1)[1]/100+.1,oran(),izle))return}
+    kalYaz(E.id,null);dur();tamam(E.id);$('durum').textContent=mikYok?(E.kul?'Tekrar':'Gölgeleme')+' bitti. İstersen bir tur daha at.':E.kul?`Tekrar bitti. Şimdi kaydını al; sondaki ${E.son}’leri tek tek dinleyelim.`:'Gölgeleme bitti. Şimdi kaydını al, ezgini örnekle karşılaştır.';
   }catch{if(cal===no){dur();$('durum').textContent='Örnek kayıt açılamadı. Bağlantını denetleyip yeniden dene.'}}
 }
 
+/* ---- kulak alıştırması: kelime tam mı söylendi, son ses yutuldu mu? E.kul: ['Tam/Yutulmuş'] ----
+   KULS[ses][egzersiz]: her kelime için [[baş,son] tam, [baş,son] yutulmuş] saniyeleri, q-<ses>-<egzersiz>.mp3 içinde */
+let kq=null;const kulAd=()=>'q-'+ayar.ses+'-'+E.id,kulCal=(i,y)=>{const[a,b]=KULS[ayar.ses][E.id][i][y];return oynat(kulAd(),a,b,1)};
+function kulCiz(){
+  const k=$('kul');k.hidden=!E.kul;if(!E.kul)return;const n=E.kul.length,s=E.son,e=ayar.kul?.[E.id];
+  if(!kq){k.innerHTML=`<h3>Önce kulağın</h3><p>${n} kelime dinle: ${s} tam mı söylendi, yutuldu mu?${e?` Son sonucun ${e.d} / ${n}.`:''}</p><div class="row"><button data-q="bas">${e?'Yeniden sına':'Kulağını sına'}</button></div>`;return}
+  if(!kq.S.length){k.innerHTML=`<h3>${kq.d} / ${n} ilk seferde doğru</h3><p>${kq.d===n?'Kulağın hazır.':'Farkı artık duyuyorsun.'} Şimdi sıra sende: dinle, ardından sen söyle.</p><div class="row"><button class="main" data-q="gol">Dinle, tekrarla</button><button data-q="bas">Yeniden sına</button></div>`;kq=null;return}
+  const[i,y]=kq.S[0],[t,z]=E.kul[i].split('/'),c=kq.c;
+  k.innerHTML=c==null?`<h3>${kq.n-kq.S.length+1} / ${kq.n}. Ne duydun?</h3><div class="row"><button data-q="0">Tam söylendi</button><button data-q="1">${s} yutuldu</button><button data-q="yine">Yeniden dinle</button></div>`
+    :`<h3 role="status">${c===y?'Doğru':'Yanlış'}: “${y?z.toLocaleLowerCase('tr'):t.toLocaleLowerCase('tr')}”, ${y?s+' yutuldu':'tam söylendi'}.</h3><div class="row"><button class="main" data-q="ileri">${kq.S.length>1||c!==y?'Sonraki':'Sonucu gör'}</button><button data-q="iki">İkisini dinle</button></div>${c===y?'':'<p class="dim">Bu kelimeyi sonda bir kez daha soracağım.</p>'}`;
+}
+$('kul').onclick=async e=>{const b=e.target.closest('[data-q]');if(!b||kayit)return;const q=b.dataset.q;dur();
+  const soy=async(i,L)=>{try{for(const y of L){if(!await kulCal(i,y))return;if(L.length>1)await bekle(350)}}catch{$('durum').textContent='Ses açılamadı. Bağlantını denetleyip yeniden dene.'}};
+  if(q==='gol'){kulCiz();golBas(0);return}
+  if(q==='bas'){const n=E.kul.length,Y=karis(Array.from({length:n},(_,i)=>i%2));kq={d:0,n,S:karis([...Array(n).keys()]).map((i,j)=>[i,Y[j]]),c:null}}
+  else if(!kq)return;
+  else if(q==='yine'){soy(kq.S[0][0],[kq.S[0][1]]);return}
+  else if(q==='iki'){soy(kq.S[0][0],[0,1]);return}
+  else if(q==='ileri'){const s=kq.S.shift();if(kq.c!==s[1]){kq.S.push([s[0],Math.random()<.5?0:1,1]);kq.n++}kq.c=null;
+    if(!kq.S.length){ayar.kul??={};ayar.kul[E.id]={d:kq.d,at:Date.now()};yerel()}}
+  else{const s=kq.S[0];kq.c=+q;if(kq.c===s[1]&&!s[2])kq.d++}
+  const c=kq.c,s=kq.S[0];kulCiz();$('kul').querySelector('button')?.focus({preventScroll:true});if(c==null&&s)soy(s[0],[s[1]]);
+};
 /* ---- yedek ses: kendi metnin ya da kaydı olmayan kelime ---- */
 async function sesHazirla(){
   const t=self.claude?.use?await claude.use('tts').catch(()=>null):null;
@@ -366,6 +389,8 @@ async function isle(blob,duy){
   // örnekle eşleşmeyen ve hızı akla yatkın olmayan kayıt puanlanmaz: ya eksik okundu ya da çok hızlı geçildi
   const tm=temizlik(x,b.sampleRate),uymadi=!!ornek()&&!yarim&&!Y&&E.tip==='oku';if(uymadi&&E.hiz&&(v.hiz>E.hiz[1]*1.5||v.hiz<E.hiz[0]*.55))yarim=true;
   const W=P.filter(p=>p.k).map(p=>p.w),L=yarim?[]:maddeler(E.tip,v,Y,{temiz:tm,ornek:!!ornek(),W,hedef:E.hedef,hiz:E.hiz,kac:du?W.filter((_,i)=>du[i]<2):[]});
+  if(L.length&&E.son==='r'&&ez&&ez.puan<=3.4){const{L:S,n,v:o}=sonSes(),k=S.find(q=>q[2]===false);if(n>2)L.unshift({id:'uc',ad:'Sondaki r',puan:o?Math.max(10,Math.round(100*o/n)):30,ne:o===n?'Hepsini duydum.':sonNe('r',n,o),
+    adim:k?[`Önce “${kucuk(k[1])} ama” de; r kendiliğinden çıkar.`,`Sonra “ama”yı bırak, r kalsın: “${kucuk(k[1])}”.`,'Aşağıda örnekle kendini arka arkaya dinle.','Yeniden kaydet.']:[],ex:'m5f'})}
   if(L.length){if(L.length>1&&(E.tip==='ses'||tm>=25))v.pu=toplam(L);for(const m of L)v['p_'+m.id]=m.puan}
   for(const k in v)if(v[k]==null)delete v[k];
   const rk='rec-'+Date.now();son={v,duy,onc,du,yarim,ezg:ez?.enc};yaz(rk,{ex:E.id,v});if(!yarim)tamam(E.id);
@@ -428,7 +453,7 @@ function olculer(v,o,m){
 }
 
 /* ---- karne ---- */
-const EKS={dur:'durakları düzelt',hiz:'hızını ayarla',ton:'tonunu canlandır',son:'cümle sonlarını güçlendir',soz:'kelimeleri netleştir',uz:'daha uzun sür',den:'sesi düz tut',dol:'dolgu sözlerini bırak',harf:'harflerini düzelt'};
+const EKS={dur:'durakları düzelt',hiz:'hızını ayarla',ton:'tonunu canlandır',son:'cümle sonlarını güçlendir',soz:'kelimeleri netleştir',uz:'daha uzun sür',den:'sesi düz tut',dol:'dolgu sözlerini bırak',harf:'harflerini düzelt',uc:'sondaki r’yi duyur'};
 const GUR='Arkadaki ses yüksek; duraklar ve cümle sonları ölçülemedi. Sessiz bir yerde yeniden kaydet.';
 function karneHtml(L,pu,eski,uyari,konus){
   if(!L.length)return`<div class="konce"><h3>Bu kayda puan vermedim</h3><p>${uyari||'Kayıttan yeterli ölçüm çıkmadı. Biraz daha uzun ve telefona yakın konuş.'}</p><div class="row"><button class="main" data-yine="${konus?'k':'s'}">${konus?'Yeniden konuş':'Yeniden kaydet'}</button></div></div>`;
@@ -513,7 +538,7 @@ function harfSon(q){ // puanı ve listeyi H'ye göre yeniden kurar
   $('karne').innerHTML=karneHtml(Y,v.pu,q.onc?.v?.pu!=null&&q.onc.v.p_harf==null?'Harflerin ilk kez puana katıldı.':q.onc?.v?.pu,q.uy);
   hYaz(H.length?`${W.length} kelimenin ${H.length} tanesinde harf hatası duydum. ${q.tm<25?'Arkadaki ses yüksek, yanılmış olabilirim':'Bazen yanılırım'}: “Dinle”ye bas, doğruysa “Doğruydu”yu seç.`:`${W.length} kelimeyi dinledim, harf hatası duymadım. Küçük hataları kaçırabilirim; aşağıda kulağınla da denetle.`);
   const g=new Set();$('hL').innerHTML=H.filter(h=>{const s=sade(h.w);return!g.has(s)&&g.add(s)}).slice(0,7).map(h=>{let n=-1;const c=new Set(h.f.flatMap(f=>f.t==='ek'?[]:f.t==='sira'?[f.i,f.i+1]:[f.i])),w=[...cipl(h.w)].map(x=>yalinH(x)&&c.has(++n)?`<u>${esc(x)}</u>`:esc(x)).join('');
-    return`<li data-i="${h.i}"><span><strong>${w}</strong><small>${esc(harfNe(h.f))} · ${hecele(cipl(h.w))}<br>${esc(harfIp(h.f)[1])}</small></span><button data-k="0">Dinle</button><button data-k="iyi">Doğruydu</button><button data-k="zor" aria-pressed="${!!ayar.kel?.[sade(h.w)]}">Listeme ekle</button></li>`}).join('');
+    return`<li data-i="${h.i}"><span><strong>${w}</strong><small>${esc(harfNe(h.f))} · ${hecele(cipl(h.w))}<br>${esc(harfIp(h.f,h.w)[1])}</small></span><button data-k="0">Dinle</button><button data-k="iyi">Doğruydu</button><button data-k="zor" aria-pressed="${!!ayar.kel?.[sade(h.w)]}">Listeme ekle</button></li>`}).join('');
   if(H.length)$('kulak').hidden=true;else kulakCiz(son?.du);
 }
 const yalinH=c=>/[a-zçğıöşüâîû]/.test(kucuk(c));
@@ -524,16 +549,29 @@ $('hL').onclick=e=>{const b=e.target.closest('button'),l=b?.closest('li');if(!l|
 // son 15 okumada bozulan harfler: [[harf, kaç kez]]
 const harfler=()=>{const s={};for(const r of kayitlar().filter(r=>r.v?.p_harf!=null).slice(-15))for(const k in r.v)if(k.startsWith('h_')&&k.length>2)s[k.slice(2)]=(s[k.slice(2)]||0)+r.v[k];return Object.entries(s).sort((a,b)=>b[1]-a[1])};
 const cipl=w=>w.replace(/^[^\p{L}]+|[^\p{L}]+$/gu,'');
+// E.son: duraktan önce r ya da h ile biten kelimeler; hışırtı izine bakar. Hemen ardından hışırtılı bir kelime geliyorsa karar vermez
+function sonSes(){
+  const B=[],g=new Map(),s=E.son;let n=-1;for(const p of ez.P){if(p.k)n++;else if(p.d)B.push(n)}B.push(n);
+  for(const i of new Set(B)){const w=cipl(ez.W[i].w),y=ez.W[i+1];if(!sade(w).endsWith(s))continue;const z=y&&/^[cçfhjsş]/.test(sade(y.w))&&ez.k[i+1][0]-ez.k[i][1]<.15?null:sonIz(ez.x,ez.sr,ez.k[i][0]-.05,Math.min(y?ez.k[i+1][0]-.05:1e9,ez.k[i][1]+.9)),e=g.get(sade(w));if(!e||z===false&&e[2]!==false||e[2]==null)g.set(sade(w),[i,w,z])}
+  const L=[...g.values()].sort((a,b)=>a[0]-b[0]),O=L.filter(q=>q[2]!=null);return{L,n:O.length,v:O.filter(q=>q[2]).length};
+}
+const sonNe=(s,n,v)=>v?`Baktığım ${n} kelimenin ${v} tanesinde sondaki ${s}’yi duydum.`:`Sondaki ${s}’lerin hiçbirini duyamadım. Mikrofonun ince sesleri kısmış da olabilir.`;
 function kulakCiz(du){
   $('kulak').hidden=true;$('kuN').textContent='Harf hatasını en iyi kulağın bulur. İkisini arka arkaya dinle, farklıysa işaretle.';if(!ez||ez.puan>3.4)return;
+  if(E.son&&E.id===ez.id){const s=E.son,{L,n,v}=sonSes();
+    $('kuN').textContent=(n<2?`Sondaki ${s}’leri bu kayıtta seçemedim; daha sessiz bir yerde dene.`:v===n?`Sondaki ${s}’lerin hepsini duydum.`:sonNe(s,n,v))+' İkisini arka arkaya dinle, son kararı kulağın versin.';
+    const K=L.filter(q=>q[2]===false);kuYaz((K.length?K.slice(0,6):L.slice(0,4)).map(([i,w,z])=>[i,w,z==null?'':z?`${s} duyuldu`:`${s}’yi duyamadım`]));return}
   const g=new Set(),S=ez.W.map((p,i)=>[i,cipl(p.w),zorluk(p.w)+(du&&du[i]<2?9:0)]).filter(q=>{const s=sade(q[1]);if(q[2]<2.4||g.has(s))return false;g.add(s);return true}).sort((a,b)=>b[2]-a[2]).slice(0,5).sort((a,b)=>a[0]-b[0]);if(S.length<2)return;
-  $('kuL').innerHTML=S.map(([i,w])=>`<li data-i="${i}" data-w="${esc(w)}"><span><strong>${esc(w)}</strong><small>${hecele(w)}${du&&du[i]<2?' · anlaşılmadı':''}</small></span><button data-k="0">Örnek, sonra ben</button><button data-k="iyi" aria-pressed="false">Aynı</button><button data-k="zor" aria-pressed="${!!ayar.kel?.[sade(w)]}">Farklı</button></li>`).join('');$('kulak').hidden=false;
+  kuYaz(S.map(([i,w])=>[i,w,du&&du[i]<2?'anlaşılmadı':'']));
+}
+function kuYaz(S){
+  $('kuL').innerHTML=S.map(([i,w,n])=>`<li data-i="${i}" data-w="${esc(w)}"><span><strong>${esc(w)}</strong><small>${hecele(w)}${n?' · '+n:''}</small></span><button data-k="0">Örnek, sonra ben</button><button data-k="iyi" aria-pressed="false">Aynı</button><button data-k="zor" aria-pressed="${!!ayar.kel?.[sade(w)]}">Farklı</button></li>`).join('');$('kulak').hidden=false;
 }
 $('kuL').onclick=e=>{const b=e.target.closest('button'),l=b?.closest('li');if(!l)return;const i=+l.dataset.i,k=b.dataset.k;if(k==='0'){ikili(i,i,0);return}
   for(const x of l.querySelectorAll('[aria-pressed]'))x.setAttribute('aria-pressed',x===b);ayar.kel??={};const s=sade(l.dataset.w);if(k==='zor'){ayar.kel[s]={w:l.dataset.w,ex:E.id};l.querySelector('small').textContent=hecele(l.dataset.w)+' · '+ipucu(l.dataset.w)[2]}else{delete ayar.kel[s];l.querySelector('small').textContent=hecele(l.dataset.w)}yerel();ilerleme()};
 
 // beceriler: son beş kaydın madde puanları
-const BEC={harf:['Harfler','m4i'],soz:['Kelimeler','m4i'],hiz:['Hız','m7b'],dur:['Duraklar','m7f'],ton:['Tonlama','m6b'],son:['Cümle sonları','m1d'],uz:['Cevap uzunluğu','m7d']};
+const BEC={uc:['Sondaki r','m5f'],harf:['Harfler','m4i'],soz:['Kelimeler','m4i'],hiz:['Hız','m7b'],dur:['Duraklar','m7f'],ton:['Tonlama','m6b'],son:['Cümle sonları','m1d'],uz:['Cevap uzunluğu','m7d']};
 function beceri(){const R=[...kayitlar(),...konusmalar()].sort((a,b)=>a.at-b.at);return Object.entries(BEC).map(([k,[ad,ex]])=>{const V=R.filter(r=>r.v?.['p_'+k]!=null&&!(k==='uz'&&r.v.enUzun!=null&&!r.v.n)).slice(-5).map(r=>r.v['p_'+k]);return V.length?{id:k,ad,ex:k==='harf'&&harfler().length?harfEx(harfler()[0][0])[0]:ex,puan:Math.round(V.reduce((a,b)=>a+b,0)/V.length),n:V.length}:null}).filter(Boolean)}
 const zayif=()=>beceri().filter(b=>b.puan<85).sort((a,b)=>a.puan-b.puan)[0]||null;
 function beceriCiz(){
@@ -620,14 +658,14 @@ const bugun=()=>{const g=D[bugunK()];if(g?.plan?.length)return g;const y=yarimDe
 const dersKapa=k=>yaz(k,{plan:D[k].plan,bit:D[k].bit,...(D[k].dev?{dev:D[k].dev}:{}),kap:true});
 const dersYarim=()=>{const g=D[bugunK()];return g?.plan?.length?g.plan.some(i=>!(i in g.bit)):!!yarimDers()};
 const dk=e=>e.tip==='isinma'?e.adim.reduce((a,x)=>a+x[2],0)/60:e.tip==='nefes'?(e.faz.reduce((a,b)=>a+b,0)*e.tur+(e.art||0)*e.tur*(e.tur-1)/2)/60:e.tip==='serbest'?3:e.tip==='ses'?2:Math.max(3,Math.min(5,coz(e.metin).filter(p=>p.k).length/e.hiz[0]*6));
-const NE={isinma:'Yönlendirmeli ısınma',nefes:'Nefes sayacı',ses:'Uzun ses',serbest:'Hazırlıksız konuş, dolguların yerine sus',oku:'Dinle, gölgele, kaydet'};
+const KUL_NE='Kulağını sına, tekrarla, kaydet',NE={isinma:'Yönlendirmeli ısınma',nefes:'Nefes sayacı',ses:'Uzun ses',serbest:'Hazırlıksız konuş, dolguların yerine sus',oku:'Dinle, gölgele, kaydet'};
 function bugunCiz(){
   const g=bugun(),n=g.plan.length,b=g.plan.filter(i=>i in g.bit).length,t=Math.round(g.plan.filter(i=>!(i in g.bit)).reduce((a,i)=>a+dk(EX[i]),0)),bas=!!D[bugunK()]?.plan?.length,s=g.plan.find(i=>!(i in g.bit)),dun=g.eski&&(g.eski==='gun-'+gunK(Date.now()-GUN)?'Dünkü':new Date(gunT(g.eski)).toLocaleDateString('tr',{weekday:'long'}).replace(/^./,c=>c.toLocaleUpperCase('tr'))+' günkü'),adim=b<n&&(b||g.plan.some(kalan));
   $('bBas').textContent=b===n?'Bugünlük tamam':dun?dun+' dersin yarım kaldı':bas?'Kaldığın yerden':'Bugün '+t+' dakika';
   $('bAlt').textContent=b===n?'Sesin dinlensin. Yarın yeni ders burada hazır olacak.':dun?`${n} adımın ${b} tanesi bitti. Kaldığın yerden sürdürebilir, baştan başlayabilir ya da bugünün yeni dersine geçebilirsin.`:!bitti('olc')&&!adim?'İlk ders: ısın, başlangıç kaydını al, nefesini kur. Mikrofonun yoksa dinleyip tekrarlayarak ilerleyebilirsin.':bas?(b?`${n} adımın ${b} tanesi bitti, yaklaşık ${t} dakika kaldı.`:`İlk adımdasın, yaklaşık ${t} dakika sürer.`)+` Sıradaki: ${EX[s].ad}.`:'Isınma, nefes, bir yeni egzersiz ve geçmişten tekrar. Sırayla ilerle, sonunda ne kadar zorlandığını işaretle.';
   $('bBasla').textContent=b===n?'Serbest çalış':dun?'Kaldığın yerden devam et':bas?'Derse devam et':'Derse başla';
   $('bBas2').hidden=!(b===n||adim);$('bBas2').textContent=b===n?'Dersi yeniden yap':'Baştan başla';$('bYeni').hidden=!dun;
-  $('yol').innerHTML=g.plan.map((i,k)=>{const e=EX[i],z=g.bit[i];return`<li class="${z!=null?'tam':''}"><span class="no">${k+1}</span><div><strong>${e.ad}</strong><small>${NE[e.tip]}${e.mod.id!=='m0'?' · '+e.mod.ad:''}</small></div><span class="sn">${z!=null?['Bitti','Zordu','İdare eder','Kolaydı'][z]:Math.max(1,Math.round(dk(e)))+' dk'}</span><button data-ac="${i}">${z!=null?'Yinele':'Aç'}</button></li>`}).join('')+(()=>{const k=konusmalar().some(r=>gunK(r.at)===gunK(Date.now()));return`<li class="${k?'tam':''}"><span class="no">+</span><div><strong>Serbest konuşma</strong><small>Uygulama sorar, sen anlatırsın</small></div><span class="sn">${k?'Bitti':'5 dk'}</span><button data-kon>${k?'Yinele':'Aç'}</button></li>`})();
+  $('yol').innerHTML=g.plan.map((i,k)=>{const e=EX[i],z=g.bit[i];return`<li class="${z!=null?'tam':''}"><span class="no">${k+1}</span><div><strong>${e.ad}</strong><small>${e.kul?KUL_NE:NE[e.tip]}${e.mod.id!=='m0'?' · '+e.mod.ad:''}</small></div><span class="sn">${z!=null?['Bitti','Zordu','İdare eder','Kolaydı'][z]:Math.max(1,Math.round(dk(e)))+' dk'}</span><button data-ac="${i}">${z!=null?'Yinele':'Aç'}</button></li>`}).join('')+(()=>{const k=konusmalar().some(r=>gunK(r.at)===gunK(Date.now()));return`<li class="${k?'tam':''}"><span class="no">+</span><div><strong>Serbest konuşma</strong><small>Uygulama sorar, sen anlatırsın</small></div><span class="sn">${k?'Bitti':'5 dk'}</span><button data-kon>${k?'Yinele':'Aç'}</button></li>`})();
   const y=SIRA.find(i=>!bitti(i)),m=EX[y||'m8d'].mod,w=MOD.indexOf(m),zor=SIRA.filter(i=>D['ex-'+i]?.z===1&&EX[i].tip==='oku'&&(b===n||!g.plan.includes(i))).sort((a,c)=>D['ex-'+a].son-D['ex-'+c].son).slice(0,3).map(i=>EX[i].ad);
   const zy=zayif();$('odak').innerHTML=`<div><h3>${w?w+'. hafta: ':''}${m.ad}</h3><p>${m.hedef}</p><p class="dim">${w?'Ölçütün: ':''}${m.olcut}</p></div>${zy?`<div><h3>Zayıf yönün: ${kucuk(zy.ad)}</h3><p>Son kayıtlarında ortalaman ${zy.puan}. Derse bunu da ekle.</p><button data-git="${zy.ex}">${EX[zy.ex].ad}</button></div>`:''}<div><h3>${zor.length?'Sıradaki tekrarlar':'Nasıl çalışmalı?'}</h3><p>${zor.length?zor.join(', ')+'. Zorlandıkların öne geçer, kolay gelenler seyrekleşir.':'Önce dinle, sonra gölgele, en son kaydet. Her kayıttan sonra yalnız tek bir şeyi düzeltip yeniden söyle.'}</p></div>`;
 }
@@ -673,7 +711,7 @@ $('kay').onclick=e=>{const b=e.target.closest('[data-sil]');if(!b)return;if(b.da
 /* ---- konuş: uygulama sorar, kişi anlatır, susunca sıradaki soruya geçilir ----
    Mikrofon her cevap için yeniden açılır, soru çalarken kapalıdır: iPhone, ses çalarken açık duran mikrofonu susturabiliyor.
    kn: {C cevaplar, st akış, ac, an, iv, rec, bitir, elle, izin}. Karşılıklar yalnız ses ölçümüne göre seçilir. */
-const SORU=5,SURUM='8',IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1);
+const SORU=5,SURUM='9',IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1);
 // WhatsApp, Instagram gibi uygulamaların iç tarayıcısı: mikrofon çoğunlukla kapalıdır
 const ICERDE=IOS&&!/Safari\//.test(navigator.userAgent)&&!navigator.standalone&&!self.claude;
 const kYaz=(s,d,b)=>{if(s!=null)$('kSoru').textContent=s;if(d!=null)$('kDur').textContent=d;if(b!=null)$('kYaz').textContent=b};
