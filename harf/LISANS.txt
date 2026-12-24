@@ -1,0 +1,13 @@
+Bu klasördeki üçüncü taraf bileşenler
+
+1) cizge-*.bin, model0-*.bin, model1-*.bin, model2-*.bin
+   Kaynak: "cahya/wav2vec2-base-turkish" (Hugging Face), Türkçe konuşma tanıma modeli.
+   Lisans: Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0
+   Değişiklik: ONNX biçimine çevrildi, ağırlıkları küçültüldü (4 bit ve 16 bit), üç parçaya bölündü.
+
+2) ort.js, cekirdek-*.bin
+   Kaynak: onnxruntime-web 1.31.1 (Microsoft Corporation).
+   Lisans: MIT, https://github.com/microsoft/onnxruntime/blob/main/LICENSE
+   Copyright (c) Microsoft Corporation
+
+Öteki dosyalar (isci.js, hesap.js, taban.js, dosya.js) bu uygulamanın kendi kodudur.

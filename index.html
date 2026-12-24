@@ -124,7 +124,9 @@ button.dev{font-size:20px;padding:15px 30px}
 .mad{list-style:none;margin:0;padding:0}.mad li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;padding:14px 0;border-top:1px solid var(--line)}.mad strong{font-size:18px}.mad b{font-weight:700;font-variant-numeric:tabular-nums}.mad .kotu{color:var(--red)}.mad p{grid-column:1/-1;margin:6px 0 0}.mad div{grid-column:1/-1;height:10px;border-radius:9px;background:var(--soft);overflow:hidden;margin-top:4px}.s .mad div{background:var(--sheet)}.mad i{display:block;height:100%;border-radius:9px;background:var(--red)}
 #yMet{font-size:21px;line-height:2;font-weight:500;margin-block:12px}#yMet button{min-height:32px;padding:2px 12px;margin:0 3px;font-size:15px;line-height:1.3;background:var(--red);border-color:var(--red);color:var(--onred);vertical-align:middle}#yMet button.y{background:none;color:var(--red)}#yMet button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--sheet)}#yMet u{text-decoration:underline 3px var(--red);text-underline-offset:6px}
 #yAc:empty{display:none}#yAc{background:var(--soft);border-radius:16px;padding:14px 18px}
-#kuL,#kel{list-style:none;margin:0;padding:0}#kuL li,#kel li{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}#kuL span,#kel span{flex:1 1 150px}#kuL small,#kel small{display:block;color:var(--dim)}#kuL button[aria-pressed=true]{background:var(--ink);color:var(--sheet)}
+#kuL,#kel,#hL{list-style:none;margin:0;padding:0}#hL:not(:empty){margin-top:12px}ul#hL li{column-gap:7px}ul#hL span{flex-basis:100%}#hL button{padding-inline:12px}#hL u{text-decoration-color:var(--red);text-decoration-thickness:3px;text-underline-offset:4px}#kuL li,#kel li,#hL li{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}#kuL span,#kel span,#hL span{flex:1 1 150px}#kuL small,#kel small,#hL small{display:block;color:var(--dim)}#kuL button[aria-pressed=true],#hL button[aria-pressed=true]{background:var(--ink);color:var(--sheet)}
+#harf{background:var(--soft);border-radius:22px;padding:18px 22px;margin-block:22px}#harf h3{margin:0 0 6px}#harf p{margin:0 0 12px}#harf p:last-of-type{margin-bottom:0}#harf p+button,#harf p+.hcub+button,#harf a{margin-top:12px}.s #harf{background:var(--sheet)}.hcub{height:10px;border-radius:9px;background:var(--sheet);overflow:hidden;margin-top:12px}.hcub i{display:block;height:100%;width:0;border-radius:9px;background:var(--red);transition:width .3s}
+#kaldi{margin-block:14px}#kaldi p{margin:0 0 12px;font-size:19px}
 #ayr{margin-top:22px}#ayr summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:44px}
 .olcu{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:26px 32px;margin-block:26px}
 .olcu strong{display:block;font-size:44px;line-height:1.05;font-weight:800;font-variant-numeric:tabular-nums}
@@ -171,7 +173,7 @@ a{color:inherit;text-underline-offset:3px}
 <header><h1>Diksiyon stüdyosu</h1><nav aria-label="Bölümler"><a href="#bugun">Bugün</a><a href="#konus">Konuş</a><a href="#studyo">Stüdyo</a><a href="#program">Program</a><a href="#soyleyis">Söyleyiş</a><a href="#gelisim">Gelişim</a></nav></header>
 
 <main id="v-bugun">
-<section class="stage"><div class="in bug"><div><h2 id="bBas"></h2><p id="bAlt"></p><div class="row"><button class="main dev" id="bBasla"></button></div></div><svg id="hero" viewBox="0 0 400 270" aria-hidden="true"></svg></div></section>
+<section class="stage"><div class="in bug"><div><h2 id="bBas"></h2><p id="bAlt"></p><div class="row"><button class="main dev" id="bBasla"></button><button id="bBas2" hidden></button><button id="bYeni" hidden>Bugünün dersine geç</button></div></div><svg id="hero" viewBox="0 0 400 270" aria-hidden="true"></svg></div></section>
 <section class="band"><div class="in"><ol class="yol" id="yol"></ol></div></section>
 <section class="band s"><div class="in odak" id="odak"></div></section>
 </main>
@@ -182,7 +184,7 @@ a{color:inherit;text-underline-offset:3px}
  <svg id="kAg" viewBox="50 0 300 262" aria-hidden="true"></svg>
  <button id="kBtn" class="main"><i id="kHal"></i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5V22"/></svg><span id="kYaz">Konuşmaya başla</span></button>
  <p id="kDur" role="status"></p>
- <div class="row"><button id="kGec" hidden>Başka soru</button><button id="kSon" hidden>Konuşmayı bitir</button><a class="btn" id="kAc" href="https://trkadirkaya-alt.github.io/diksiyon/#konus" target="_blank" rel="noopener" hidden>Sitede konuş, ölçüm al</a><button id="kKop" hidden>Bağlantıyı kopyala</button></div>
+ <div class="row"><button id="kGec" hidden>Başka soru</button><button id="kSon" hidden>Konuşmayı bitir</button><button id="kYeni" hidden>Baştan başla</button><a class="btn" id="kAc" href="https://trkadirkaya-alt.github.io/diksiyon/#konus" target="_blank" rel="noopener" hidden>Sitede konuş, ölçüm al</a><button id="kKop" hidden>Bağlantıyı kopyala</button></div>
  <div id="kKur" hidden><p></p><div class="row"><button id="kKurB" hidden>Telefona kur</button><button id="kKurT">Tamam</button></div></div>
  <p id="kTek"></p>
 </div></section>
@@ -209,6 +211,7 @@ a{color:inherit;text-underline-offset:3px}
   <div id="ownbox" hidden style="margin-top:14px"><label for="own">Metnini yapıştır. Kısa durağa /, nefese //, vurguya *kelime* yaz.</label><textarea id="own" maxlength="4000"></textarea></div>
   <div id="metin"></div>
   <div class="nefes" id="nefes" hidden><div class="top" id="top"></div><div><span id="nAd">Hazır</span><strong id="nSay"></strong><span id="nTur"></span></div></div>
+  <div id="kaldi" hidden><p id="kaY"></p><div class="row"><button class="main" data-k="dev">Kaldığın yerden sürdür</button><button data-k="bas">Baştan başla</button></div></div>
   <div class="isn" id="isn" hidden><div class="adm" id="iCub"></div><h3 id="iAd"></h3><p id="iNe"></p><strong id="iSn"></strong></div>
   <p id="not"></p>
   <div id="sira" hidden><span role="status"></span><small></small><button id="sDur">Durdur</button></div>
@@ -239,14 +242,15 @@ a{color:inherit;text-underline-offset:3px}
   <p class="dim">Ses kaydın saklanmaz, ölçüm telefonunda yapılır; yalnız sonuçlar bu cihazda tutulur. Kelime tanımayı açarsan sesini tarayıcının tanıma hizmeti yazıya döker.</p></div>
  <div id="sonuc" hidden><h2 id="sBas"></h2>
   <div class="karne" id="karne"></div>
+  <div id="harf" hidden><h3>Harf denetimi</h3><p id="hYaz" role="status"></p><div class="hcub" id="hCub" hidden><i></i></div><button id="hAc" class="main" hidden>Harf denetimini aç</button><a class="btn" id="hSite" target="_blank" rel="noopener" hidden>Sitede aç</a><ul id="hL"></ul></div>
   <div id="yer" hidden><h3>Hataların metindeki yeri</h3><p class="dim">Renkli etikete bas; önce örneği, sonra kendini dinle.</p><div id="yMet"></div><p id="yAc" role="status"></p></div>
   <h3 style="margin-top:28px">Kaydını dinle</h3><svg id="dalga" viewBox="0 0 240 100" preserveAspectRatio="none" role="img" aria-label="Kaydın ses düzeyi; açık renkli bölümler duraklar"></svg><audio id="ses" controls></audio><video id="vid" controls playsinline hidden></video>
-  <div id="kulak" hidden><h3>Kulağınla denetle</h3><p class="dim">Harf hatasını en iyi kulağın bulur. İkisini arka arkaya dinle, farklıysa işaretle.</p><ul id="kuL"></ul></div>
+  <div id="kulak" hidden><h3>Kulağınla denetle</h3><p class="dim" id="kuN"></p><ul id="kuL"></ul></div>
   <p id="duyulan" class="dim"></p>
   <button id="bKoc" hidden>Koç değerlendirmesi al</button><div id="koc" hidden></div>
   <details id="ayr"><summary>Ayrıntılı ölçümler</summary><div class="olcu" id="olcu"></div>
   <div id="ezgi" hidden><h3>Ezgini örnekle karşılaştır</h3><p id="ezN"></p><div class="chips" id="ezC"></div><div id="ezg"></div><div class="lej"><span><i></i>Örnek</span><span><i></i>Sen</span></div><button id="bAB">Önce örnek, sonra ben</button></div></details>
-  <p style="margin-top:16px"><small>Puan ve hedefler bu programın çalışma kılavuzudur, resmî bir standart değildir. Kelime tanıma kapalıyken harf hataları puana girmez; onları kulağınla denetle. Konuşma tanıma bazı hataları kendiliğinden düzeltir; yüzde yüz, kusursuz telaffuz demek değildir.</small></p></div>
+  <p style="margin-top:16px"><small>Puan ve hedefler bu programın çalışma kılavuzudur, resmî bir standart değildir. Harf denetimi yaklaşıktır: bazı hataları kaçırır, bazen de doğruyu yanlış duyar. Son kararı kulağınla ver. Konuşma tanıma bazı hataları kendiliğinden düzeltir; yüzde yüz, kusursuz telaffuz demek değildir.</small></p></div>
 </div></section>
 </main>
 
@@ -268,10 +272,10 @@ a{color:inherit;text-underline-offset:3px}
 
 <main id="v-gelisim" hidden>
 <section class="band p"><div class="in"><h2 id="gBas"></h2><div class="big" id="gBig"></div></div></section>
-<section class="band" id="becB" hidden><div class="in"><h3>Becerilerin</h3><p class="dim">Son beş kaydının ortalaması.</p><ul class="mad" id="bec"></ul><div id="becO"></div><div id="kelB" hidden><h3>Çalışılacak kelimeler</h3><ul id="kel"></ul></div></div></section>
+<section class="band" id="becB" hidden><div class="in"><h3>Becerilerin</h3><p class="dim">Son beş kaydının ortalaması.</p><ul class="mad" id="bec"></ul><div id="becO"></div><div id="hrfB" hidden><h3>En çok zorlandığın harfler</h3><div class="row" id="hrf"></div></div><div id="kelB" hidden><h3>Çalışılacak kelimeler</h3><ul id="kel"></ul></div></div></section>
 <section class="band s"><div class="in"><div class="graf" id="graf"></div></div></section>
 <section class="band"><div class="in"><h3>Haftalara göre tamamlanan egzersizler</h3><div class="modb" id="modb"></div></div></section>
-<section class="band s"><div class="in"><h3>Son kayıtlar</h3><ul class="kay" id="kay"></ul><p class="dim" id="saklama"></p><div class="row" id="yedek" hidden><button id="yAl">Yedek al</button><label class="btn" for="yDosya">Yedekten yükle<input type="file" id="yDosya" accept=".json,application/json"></label><button id="yGon">Arkadaşına gönder</button></div><p id="yDur" role="status"></p></div></section>
+<section class="band s"><div class="in"><h3>Son kayıtlar</h3><ul class="kay" id="kay"></ul><p class="dim" id="saklama"></p><div class="row" id="yedek" hidden><button id="yAl">Yedek al</button><label class="btn" for="yDosya">Yedekten yükle<input type="file" id="yDosya" accept=".json,application/json"></label><button id="yGon">Arkadaşına gönder</button><button id="hSil" hidden>Harf denetimini kaldır</button></div><p id="yDur" role="status"></p></div></section>
 </main>
 <script src="veri.js"></script><script src="sesveri.js"></script><script src="olcum.js"></script><script src="esitle.js"></script><script src="karne.js"></script><script src="uygulama.js"></script>
 </body></html>
